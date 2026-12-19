@@ -18,7 +18,8 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "update-db": "node -r ts-node/register -r tsconfig-paths/register ./src/scripts/update-db.ts"
+    "update-db": "node -r ts-node/register -r tsconfig-paths/register ./src/scripts/update-db.ts",
+    "init-db": "node -r ts-node/register -r tsconfig-paths/register ./src/scripts/init-db.ts"
   },
   "dependencies": {
     "@apollo/server": "^4.10.4",

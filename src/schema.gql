@@ -239,10 +239,10 @@ type RelatedCardInfo {
   object: String!
 
   """
-  A field explaining what role this card plays in this relationship, 
+  A field explaining what role this card plays in this relationship,
       one of token, meld_part, meld_result, or combo_piece. 
   """
-  component: String!
+  component: RelatedCardComponent!
 
   """The name of the related card."""
   name: String!
@@ -252,6 +252,21 @@ type RelatedCardInfo {
 
   """The URI for this card on Scryfall API."""
   uri: String!
+}
+
+"""The role a related card plays in a relationship between cards."""
+enum RelatedCardComponent {
+  """A token related to this card"""
+  token
+
+  """One of the cards that meld together"""
+  meld_part
+
+  """The card that melded cards become"""
+  meld_result
+
+  """A card related in another way"""
+  combo_piece
 }
 
 type Ruling {
@@ -296,46 +311,22 @@ type LatestPrice {
   updated_at: DateTime
 }
 
-"""Information about where and when this card was previewed."""
 type CardPreview {
-  """The date this card was previewed (YYYY-MM-DD)."""
   previewed_at: String
-
-  """A link to the preview for this card."""
   source_uri: String
-
-  """The name of the source that previewed this card."""
   source: String
 }
 
-"""
-URIs to this card’s listing on other Magic: The Gathering online resources.
-"""
 type CardRelatedUris {
-  """
-  This printing on Gatherer. Missing for printings without a multiverse ID.
-  """
   gatherer: String
-
-  """TCGplayer Infinite articles that mention this card."""
   tcgplayer_infinite_articles: String
-
-  """TCGplayer Infinite decklists that contain this card."""
   tcgplayer_infinite_decks: String
-
-  """This card’s page on EDHREC."""
   edhrec: String
 }
 
-"""URIs to this card’s listing on major marketplaces."""
 type CardPurchaseUris {
-  """This card on TCGplayer."""
   tcgplayer: String
-
-  """This card on Cardmarket."""
   cardmarket: String
-
-  """This card on Cardhoarder."""
   cardhoarder: String
 }
 
@@ -365,7 +356,7 @@ type Card {
   defense: String
   edhrec_rank: Int
   game_changer: Boolean
-  game_changer_category: String
+  game_changer_category: GameChangerCategory
   hand_modifier: String
   keywords: [String!]!
   legalities: Legalities
@@ -384,21 +375,21 @@ type Card {
   artist_ids: [String!]
   attraction_lights: [Int!]
   booster: Boolean!
-  border_color: String!
+  border_color: BorderColor!
   card_back_id: String
   collector_number: String!
   content_warning: Boolean
   digital: Boolean!
-  finishes: [String!]
+  finishes: [Finish!]
   flavor_name: String
   flavor_text: String
   frame_effects: [FrameEffect!]
   frame: Frame!
   full_art: Boolean!
-  games: [String!]
+  games: [Game!]
   highres_image: Boolean!
   illustration_id: String
-  image_status: String!
+  image_status: ImageStatus!
   image_uris: CardImagery
   oversized: Boolean!
   printed_name: String
@@ -407,14 +398,14 @@ type Card {
   promo: Boolean!
   promo_types: [String!]
   purchase_uris: CardPurchaseUris
-  rarity: String!
+  rarity: Rarity!
   related_uris: CardRelatedUris
   released_at: DateTime!
   reprint: Boolean!
   scryfall_set_uri: URL!
   set_name: String!
   set_search_uri: URL!
-  set_type: String!
+  set_type: SetType!
   set_uri: String!
   set_code: String!
   set_id: UUID!
@@ -422,7 +413,7 @@ type Card {
   textless: Boolean!
   variation: Boolean!
   variation_of: String
-  security_stamp: String
+  security_stamp: SecurityStamp
   watermark: String
   preview: CardPreview
   card_faces: [CardFace!]
@@ -500,6 +491,24 @@ A field whose value conforms to the standard URL format as specified in RFC3986:
 """
 scalar URL
 
+"""The category of a card on the Commander Game Changer list."""
+enum GameChangerCategory {
+  """Combo"""
+  combo
+
+  """Fast mana"""
+  fastmana
+
+  """Disruption"""
+  disruption
+
+  """Advantage"""
+  advantage
+
+  """Tutor"""
+  tutor
+}
+
 "\nThe types of mana a card can produce, as used in a Card object’s produced_mana.\n\nUnlike Color, this includes C for colorless mana.\n  "
 enum ManaType {
   """White"""
@@ -522,6 +531,39 @@ enum ManaType {
 
   """Tap symbol (only produced by Sole Performer, Unfinity)"""
   T
+}
+
+"""The border color of a card print."""
+enum BorderColor {
+  """Black border"""
+  black
+
+  """White border"""
+  white
+
+  """No border"""
+  borderless
+
+  """Yellow border"""
+  yellow
+
+  """Silver border"""
+  silver
+
+  """Gold border"""
+  gold
+}
+
+"""A finish a card print can come in."""
+enum Finish {
+  """Nonfoil"""
+  nonfoil
+
+  """Foil"""
+  foil
+
+  """Etched foil"""
+  etched
 }
 
 "\n  The frame_effects field tracks additional frame artwork applied over a particular frame. \n  For example, there are both 2003 and 2015-frame cards with the Nyx-touched effect.\n  "
@@ -631,29 +673,58 @@ enum Frame {
   future
 }
 
-type Set {
-  id: UUID!
-  object: String!
-  code: String!
-  mtgo_code: String
-  arena_code: String
-  tcgplayer_id: Int
-  name: String!
-  set_type: SetType!
-  released_at: DateTime
-  block_code: String
-  block: String
-  parent_set_code: String
-  card_count: Int!
-  printed_size: Int
-  digital: Boolean!
-  foil_only: Boolean!
-  nonfoil_only: Boolean!
-  scryfall_uri: String!
-  uri: String!
-  icon_svg_uri: String!
-  search_uri: String!
-  cards: CardList!
+"""A game that a card print is available in."""
+enum Game {
+  """Paper Magic"""
+  paper
+
+  """Magic: The Gathering Arena"""
+  arena
+
+  """Magic Online"""
+  mtgo
+
+  """Astral Cards"""
+  astral
+
+  """Sega Dreamcast Cards"""
+  sega
+}
+
+"""The state of a card print’s image on Scryfall."""
+enum ImageStatus {
+  """No image yet, or the image is still being processed"""
+  missing
+
+  """A placeholder image is shown until a real one is available"""
+  placeholder
+
+  """The image is from a low-quality source"""
+  lowres
+
+  """The image is a high-resolution scan"""
+  highres_scan
+}
+
+"""The rarity of a card print."""
+enum Rarity {
+  """Common"""
+  common
+
+  """Uncommon"""
+  uncommon
+
+  """Rare"""
+  rare
+
+  """Special"""
+  special
+
+  """Mythic rare"""
+  mythic
+
+  """Bonus"""
+  bonus
 }
 
 "\n  Scryfall provides an overall categorization for each Set in the set_type property.\n  "
@@ -731,6 +802,52 @@ enum SetType {
 
   """A set made up of minigames"""
   minigame
+}
+
+"""The security stamp on a card print."""
+enum SecurityStamp {
+  """Oval stamp"""
+  oval
+
+  """Triangle stamp"""
+  triangle
+
+  """Acorn stamp"""
+  acorn
+
+  """Circle stamp"""
+  circle
+
+  """Arena stamp"""
+  arena
+
+  """Heart stamp"""
+  heart
+}
+
+type Set {
+  id: UUID!
+  object: String!
+  code: String!
+  mtgo_code: String
+  arena_code: String
+  tcgplayer_id: Int
+  name: String!
+  set_type: SetType!
+  released_at: DateTime
+  block_code: String
+  block: String
+  parent_set_code: String
+  card_count: Int!
+  printed_size: Int
+  digital: Boolean!
+  foil_only: Boolean!
+  nonfoil_only: Boolean!
+  scryfall_uri: String!
+  uri: String!
+  icon_svg_uri: String!
+  search_uri: String!
+  cards: CardList!
 }
 
 type SetHeader {
