@@ -112,7 +112,7 @@ export class EnvironmentVariables {
   @Expose()
   @IsOptional()
   @IsString()
-  DB_URI: string;
+  DB_URI: string = 'sqlite:./data/database.sqlite';
 }
 
 export function validateEnvironment(config: Record<string, unknown>) {
@@ -120,7 +120,7 @@ export function validateEnvironment(config: Record<string, unknown>) {
     excludeExtraneousValues: true,
     exposeDefaultValues: true,
   });
-  console.log(validatedConfig);
+
   const errors = validateSync(validatedConfig, { skipMissingProperties: false });
 
   if (errors.length > 0) {

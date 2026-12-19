@@ -6,3 +6,4 @@ logs
 db-data
 .env
 npm-debug.log
+/data
