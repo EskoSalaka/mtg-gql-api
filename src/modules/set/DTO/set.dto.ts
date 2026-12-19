@@ -44,8 +44,9 @@ export class SetDTO {
   set_type: string;
 
   @Expose()
+  @IsOptional()
   @IsDateString()
-  released_at: string;
+  released_at: string | null = null;
 
   @Expose()
   @IsOptional()

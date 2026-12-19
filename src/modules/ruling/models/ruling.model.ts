@@ -5,7 +5,7 @@ import { Card } from 'src/modules/card/models/card.model';
 
 export interface RulingAttributes {
   id: string;
-  card_id: string;
+  oracle_id: string;
   source: string;
   published_at: Date;
   comment: string;

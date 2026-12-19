@@ -527,11 +527,11 @@ type Set {
   tcgplayer_id: Int
   name: String!
   set_type: SetType!
-  released_at: DateTime!
+  released_at: DateTime
   block_code: String
   block: String
   parent_set_code: String
-  card_count: Float!
+  card_count: Int!
   printed_size: Int
   digital: Boolean!
   foil_only: Boolean!
@@ -553,6 +553,9 @@ enum SetType {
 
   """A reprint set that contains no new cards"""
   masters
+
+  """An Eternal companion set (e.g. The Hobbit Eternal)"""
+  eternal
 
   """An Arena-only digital set"""
   alchemy
@@ -626,11 +629,11 @@ type SetHeader {
   tcgplayer_id: Int
   name: String!
   set_type: SetType!
-  released_at: DateTime!
+  released_at: DateTime
   block_code: String
   block: String
   parent_set_code: String
-  card_count: Float!
+  card_count: Int!
   printed_size: Int
   digital: Boolean!
   foil_only: Boolean!
