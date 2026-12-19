@@ -1,5 +1,6 @@
 import { Field, ObjectType } from '@nestjs/graphql';
 import { Expose } from 'class-transformer';
+import RelatedCardComponent from './related-card-component.type';
 
 @ObjectType({
   description: `An object describing a related card.
@@ -18,11 +19,11 @@ export class RelatedCardInfo {
   object: string;
 
   @Expose()
-  @Field({
-    description: `A field explaining what role this card plays in this relationship, 
+  @Field(() => RelatedCardComponent, {
+    description: `A field explaining what role this card plays in this relationship,
     one of token, meld_part, meld_result, or combo_piece. `,
   })
-  component: string;
+  component: RelatedCardComponent;
 
   @Expose()
   @Field({ description: 'The name of the related card.' })

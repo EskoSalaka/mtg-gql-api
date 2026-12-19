@@ -171,6 +171,14 @@ enum Layout {
 
   """A Magic card with two sides that are unrelated"""
   reversible_card
+
+  """
+  Two-part cards with a prepare spell (e.g. Adventurous Eater // Have a Bite)
+  """
+  prepare
+
+  """Jumpstart front cards"""
+  front_card
 }
 
 """An object describing the legality of a card across play formats."""
@@ -191,12 +199,14 @@ type Legalities {
   oathbreaker: Legality
   standardbrawl: Legality
   brawl: Legality
+  competitivebrawl: Legality
   alchemy: Legality
   paupercommander: Legality
   duel: Legality
   oldschool: Legality
   premodern: Legality
   predh: Legality
+  tlr: Legality
 }
 
 "\n  An object describing the legality of a card across play formats. Possible legalities are legal, not_legal, restricted, and banned. \n  "
@@ -286,13 +296,57 @@ type LatestPrice {
   updated_at: DateTime
 }
 
+"""Information about where and when this card was previewed."""
+type CardPreview {
+  """The date this card was previewed (YYYY-MM-DD)."""
+  previewed_at: String
+
+  """A link to the preview for this card."""
+  source_uri: String
+
+  """The name of the source that previewed this card."""
+  source: String
+}
+
+"""
+URIs to this card’s listing on other Magic: The Gathering online resources.
+"""
+type CardRelatedUris {
+  """
+  This printing on Gatherer. Missing for printings without a multiverse ID.
+  """
+  gatherer: String
+
+  """TCGplayer Infinite articles that mention this card."""
+  tcgplayer_infinite_articles: String
+
+  """TCGplayer Infinite decklists that contain this card."""
+  tcgplayer_infinite_decks: String
+
+  """This card’s page on EDHREC."""
+  edhrec: String
+}
+
+"""URIs to this card’s listing on major marketplaces."""
+type CardPurchaseUris {
+  """This card on TCGplayer."""
+  tcgplayer: String
+
+  """This card on Cardmarket."""
+  cardmarket: String
+
+  """This card on Cardhoarder."""
+  cardhoarder: String
+}
+
 type Card {
   id: UUID!
   lang: Language
   arena_id: Int
   mtgo_id: Int
   mtgo_foil_id: Int
-  multiverse_ids: [Float!]
+  multiverse_ids: [Int!]
+  resource_id: String
   tcgplayer_id: Int
   tcgplayer_etched_id: Int
   cardmarket_id: Int
@@ -304,12 +358,14 @@ type Card {
   scryfall_uri: URL!
   uri: URL!
   all_parts: [RelatedCardInfo!]
-  cmc: Int
+  cmc: Float
   color_identity: [Color!]!
   color_indicator: [Color!]
   colors: [Color!]
   defense: String
   edhrec_rank: Int
+  game_changer: Boolean
+  game_changer_category: String
   hand_modifier: String
   keywords: [String!]!
   legalities: Legalities
@@ -320,13 +376,13 @@ type Card {
   oracle_text: String
   penny_rank: Int
   power: String
-  produced_mana: [Color!]
+  produced_mana: [ManaType!]
   reserved: Boolean!
   toughness: String
   type_line: String
   artist: String
   artist_ids: [String!]
-  attraction_lights: [String!]
+  attraction_lights: [Int!]
   booster: Boolean!
   border_color: String!
   card_back_id: String
@@ -350,9 +406,9 @@ type Card {
   printed_type_line: String
   promo: Boolean!
   promo_types: [String!]
-  purchase_uris: JSON
+  purchase_uris: CardPurchaseUris
   rarity: String!
-  related_uris: [URL!]
+  related_uris: CardRelatedUris
   released_at: DateTime!
   reprint: Boolean!
   scryfall_set_uri: URL!
@@ -368,6 +424,7 @@ type Card {
   variation_of: String
   security_stamp: String
   watermark: String
+  preview: CardPreview
   card_faces: [CardFace!]
   rulings: [Ruling!]
   prices_history: Price!
@@ -427,12 +484,45 @@ enum Language {
 
   """Phyrexian"""
   ph
+
+  """Klingon"""
+  tlh
+
+  """Quenya"""
+  qya
+
+  """Dwarvish"""
+  dw
 }
 
 """
 A field whose value conforms to the standard URL format as specified in RFC3986: https://www.ietf.org/rfc/rfc3986.txt.
 """
 scalar URL
+
+"\nThe types of mana a card can produce, as used in a Card object’s produced_mana.\n\nUnlike Color, this includes C for colorless mana.\n  "
+enum ManaType {
+  """White"""
+  W
+
+  """Blue"""
+  U
+
+  """Black"""
+  B
+
+  """Red"""
+  R
+
+  """Green"""
+  G
+
+  """Colorless"""
+  C
+
+  """Tap symbol (only produced by Sole Performer, Unfinity)"""
+  T
+}
 
 "\n  The frame_effects field tracks additional frame artwork applied over a particular frame. \n  For example, there are both 2003 and 2015-frame cards with the Nyx-touched effect.\n  "
 enum FrameEffect {
@@ -510,6 +600,15 @@ enum FrameEffect {
 
   """The cards have a full-art frame"""
   fullart
+
+  """The cards have an enchantment frame"""
+  enchantment
+
+  """The cards have a translucent frame"""
+  translucent
+
+  """The cards have a surge foil treatment"""
+  surgefoil
 }
 
 "\n  The frame field tracks the edition of the card frame of used for the re/print in question. \n  The overall Magic frame has gone though several major revisions in the game's lifetime.\n  "
@@ -531,11 +630,6 @@ enum Frame {
   """The frame used on cards from the future"""
   future
 }
-
-"""
-The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
-"""
-scalar JSON @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 type Set {
   id: UUID!

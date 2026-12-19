@@ -79,6 +79,9 @@ export class Legalities {
   brawl: Legality | null;
 
   @Field(() => Legality, { nullable: true })
+  competitivebrawl: Legality | null;
+
+  @Field(() => Legality, { nullable: true })
   alchemy: Legality | null;
 
   @Field(() => Legality, { nullable: true })
@@ -95,4 +98,7 @@ export class Legalities {
 
   @Field(() => Legality, { nullable: true })
   predh: Legality | null;
+
+  @Field(() => Legality, { nullable: true })
+  tlr: Legality | null;
 }

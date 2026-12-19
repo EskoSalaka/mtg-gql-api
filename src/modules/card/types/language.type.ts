@@ -18,6 +18,9 @@ enum Language {
   ar = 'ar',
   sa = 'sa',
   ph = 'ph',
+  tlh = 'tlh',
+  qya = 'qya',
+  dw = 'dw',
 }
 
 registerEnumType(Language, {
@@ -49,6 +52,9 @@ registerEnumType(Language, {
     ar: { description: 'Arabic' },
     sa: { description: 'Sanskrit' },
     ph: { description: 'Phyrexian' },
+    tlh: { description: 'Klingon' },
+    qya: { description: 'Quenya' },
+    dw: { description: 'Dwarvish' },
   },
 });
 

@@ -11,8 +11,17 @@ import {
   Table,
 } from 'sequelize-typescript';
 import Color from '../types/color.type';
-import { Field, Int, ObjectType } from '@nestjs/graphql';
-import { JSONResolver, URLResolver, UUIDResolver } from 'graphql-scalars';
+import ManaType from '../types/mana-type.type';
+import Game from '../types/game.type';
+import GameChangerCategory from '../types/game-changer-category.type';
+import Rarity from '../types/rarity.type';
+import BorderColor from '../types/border-color.type';
+import ImageStatus from '../types/image-status.type';
+import SecurityStamp from '../types/security-stamp.type';
+import Finish from '../types/finish.type';
+import SetType from 'src/modules/set/types/set-type.type';
+import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
+import { URLResolver, UUIDResolver } from 'graphql-scalars';
 import Language from '../types/language.type';
 import { CardImagery } from '../types/card-imagery.type';
 import { CardFace } from './card-face.model';
@@ -24,6 +33,9 @@ import { Legalities } from '../types/legalities.type';
 import { RelatedCardInfo } from '../types/related-object.type';
 import { Ruling } from '../../ruling/models/ruling.model';
 import { LatestPrice, Price } from './price.model';
+import { CardPreview } from '../types/card-preview.type';
+import { CardRelatedUris } from '../types/card-related-uris.type';
+import { CardPurchaseUris } from '../types/card-purchase-uris.type';
 
 export interface CardAttributes {
   //Core Card Fields
@@ -33,6 +45,7 @@ export interface CardAttributes {
   mtgo_id: number | null;
   mtgo_foil_id: number | null;
   multiverse_ids: number[] | null;
+  resource_id: string | null;
   tcgplayer_id: number | null;
   tcgplayer_etched_id: number | null;
   cardmarket_id: number | null;
@@ -52,6 +65,8 @@ export interface CardAttributes {
   colors: Color[] | null;
   defense: string | null;
   edhrec_rank: number | null;
+  game_changer: boolean | null;
+  game_changer_category: GameChangerCategory | null;
   hand_modifier: string | null;
   keywords: string[];
   legalities: Legalities;
@@ -62,7 +77,7 @@ export interface CardAttributes {
   oracle_text: string | null;
   penny_rank: number | null;
   power: string | null;
-  produced_mana: Color[] | null;
+  produced_mana: ManaType[] | null;
   reserved: boolean;
   toughness: string | null;
   type_line: string | null;
@@ -70,23 +85,23 @@ export interface CardAttributes {
   //Print Fields
   artist: string | null;
   artist_ids: string[] | null;
-  attraction_lights: string | null;
+  attraction_lights: number[] | null;
   booster: boolean;
-  border_color: string;
-  card_back_id: string;
+  border_color: BorderColor;
+  card_back_id: string | null;
   collector_number: string;
   content_warning: boolean | null;
   digital: boolean;
-  finishes: string | null;
+  finishes: Finish[] | null;
   flavor_name: string | null;
   flavor_text: string | null;
   frame_effects: string[] | null;
   frame: string;
   full_art: boolean;
-  games: string | null;
+  games: Game[] | null;
   highres_image: boolean;
   illustration_id: string | null;
-  image_status: string;
+  image_status: ImageStatus;
   image_uris: CardImagery | null;
   oversized: boolean;
   prices: Price;
@@ -95,15 +110,15 @@ export interface CardAttributes {
   printed_type_line: string | null;
   promo: boolean;
   promo_types: string[] | null;
-  purchase_uris: object | null;
-  rarity: string;
-  related_uris: object;
+  purchase_uris: CardPurchaseUris | null;
+  rarity: Rarity;
+  related_uris: CardRelatedUris | null;
   released_at: Date;
   reprint: boolean;
   scryfall_set_uri: string;
   set_name: string;
   set_search_uri: string;
-  set_type: string;
+  set_type: SetType;
   set_uri: string;
   set_code: string;
   set_id: string;
@@ -111,32 +126,103 @@ export interface CardAttributes {
   textless: boolean;
   variation: boolean;
   variation_of: string | null;
-  security_stamp: string | null;
+  security_stamp: SecurityStamp | null;
   watermark: string | null;
+  preview: CardPreview | null;
 }
 
 export interface CardCreationAttributes extends CardAttributes {}
 
+// Every column except the primary key, so re-running the update refreshes all card data.
+// `prices` is not listed: it is stored in the Price / LatestPrice tables, not on Card.
 export const cardUpdateFields: Array<keyof CardCreationAttributes> = [
+  //Core Card Fields
+  'lang',
+  'arena_id',
+  'mtgo_id',
+  'mtgo_foil_id',
+  'multiverse_ids',
+  'resource_id',
+  'tcgplayer_id',
+  'tcgplayer_etched_id',
+  'cardmarket_id',
+  'object',
+  'layout',
+  'oracle_id',
   'prints_search_uri',
   'rulings_uri',
   'scryfall_uri',
   'uri',
+  //Gameplay Fields
   'all_parts',
+  'cmc',
+  'color_identity',
+  'color_indicator',
+  'colors',
+  'defense',
   'edhrec_rank',
+  'game_changer',
+  'game_changer_category',
+  'hand_modifier',
+  'keywords',
   'legalities',
+  'life_modifier',
+  'loyalty',
+  'mana_cost',
+  'name',
   'oracle_text',
+  'penny_rank',
+  'power',
+  'produced_mana',
+  'reserved',
+  'toughness',
+  'type_line',
+  //Print Fields
+  'artist',
+  'artist_ids',
+  'attraction_lights',
+  'booster',
+  'border_color',
+  'card_back_id',
+  'collector_number',
+  'content_warning',
+  'digital',
+  'finishes',
+  'flavor_name',
   'flavor_text',
+  'frame_effects',
+  'frame',
   'full_art',
   'games',
   'highres_image',
+  'illustration_id',
   'image_status',
   'image_uris',
-  'prices',
+  'oversized',
+  'printed_name',
   'printed_text',
+  'printed_type_line',
+  'promo',
+  'promo_types',
   'purchase_uris',
+  'rarity',
+  'related_uris',
+  'released_at',
+  'reprint',
   'scryfall_set_uri',
+  'set_name',
   'set_search_uri',
+  'set_type',
+  'set_uri',
+  'set_code',
+  'set_id',
+  'story_spotlight',
+  'textless',
+  'variation',
+  'variation_of',
+  'security_stamp',
+  'watermark',
+  'preview',
 ];
 @DefaultScope(() => ({
   attributes: ['id', 'set_id', 'oracle_id'],
@@ -170,8 +256,12 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
   mtgo_foil_id: number | null;
 
   @Column(DataType.JSONB)
-  @Field(() => [Number], { nullable: true })
+  @Field(() => [Int], { nullable: true })
   multiverse_ids: number[] | null;
+
+  @Column(DataType.STRING)
+  @Field(() => String, { nullable: true })
+  resource_id: string | null;
 
   @Column(DataType.INTEGER)
   @Field(() => Int, { nullable: true })
@@ -220,7 +310,7 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
   all_parts: RelatedCardInfo[] | null;
 
   @Column(DataType.DECIMAL)
-  @Field(() => Int, { nullable: true })
+  @Field(() => Float, { nullable: true })
   cmc: number | null;
 
   @Column(DataType.JSONB)
@@ -243,6 +333,14 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
   @Column(DataType.INTEGER)
   @Field(() => Int, { nullable: true })
   edhrec_rank: number | null;
+
+  @Column(DataType.BOOLEAN)
+  @Field(() => Boolean, { nullable: true })
+  game_changer: boolean | null;
+
+  @Column(DataType.STRING)
+  @Field(() => GameChangerCategory, { nullable: true })
+  game_changer_category: GameChangerCategory | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
@@ -285,9 +383,10 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
   @Field(() => String, { nullable: true })
   power: string | null;
 
+  // Note, that this is not a Color, it also includes Colorless and the special {T} symbol.
   @Column(DataType.JSONB)
-  @Field(() => [Color], { nullable: true })
-  produced_mana: Color[] | null;
+  @Field(() => [ManaType], { nullable: true })
+  produced_mana: ManaType[] | null;
 
   @Column(DataType.BOOLEAN)
   @Field()
@@ -311,20 +410,20 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
   artist_ids: string[] | null;
 
   @Column(DataType.JSONB)
-  @Field(() => [String], { nullable: true })
-  attraction_lights: string | null;
+  @Field(() => [Int], { nullable: true })
+  attraction_lights: number[] | null;
 
   @Column(DataType.BOOLEAN)
   @Field()
   booster: boolean;
 
   @Column(DataType.STRING)
-  @Field()
-  border_color: string;
+  @Field(() => BorderColor)
+  border_color: BorderColor;
 
   @Column(DataType.UUID)
   @Field(() => String, { nullable: true })
-  card_back_id: string;
+  card_back_id: string | null;
 
   @Column(DataType.STRING)
   @Field()
@@ -339,8 +438,8 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
   digital: boolean;
 
   @Column(DataType.JSONB)
-  @Field(() => [String], { nullable: true })
-  finishes: string | null;
+  @Field(() => [Finish], { nullable: true })
+  finishes: Finish[] | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
@@ -363,8 +462,8 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
   full_art: boolean;
 
   @Column(DataType.JSONB)
-  @Field(() => [String], { nullable: true })
-  games: string | null;
+  @Field(() => [Game], { nullable: true })
+  games: Game[] | null;
 
   @Column(DataType.BOOLEAN)
   @Field()
@@ -375,8 +474,8 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
   illustration_id: string | null;
 
   @Column(DataType.STRING)
-  @Field()
-  image_status: string;
+  @Field(() => ImageStatus)
+  image_status: ImageStatus;
 
   @Column(DataType.JSONB)
   @Field(() => CardImagery, { nullable: true })
@@ -407,16 +506,16 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
   promo_types: string[] | null;
 
   @Column(DataType.JSONB)
-  @Field(() => JSONResolver, { nullable: true })
-  purchase_uris: object | null;
+  @Field(() => CardPurchaseUris, { nullable: true })
+  purchase_uris: CardPurchaseUris | null;
 
   @Column(DataType.STRING)
-  @Field()
-  rarity: string;
+  @Field(() => Rarity)
+  rarity: Rarity;
 
   @Column(DataType.JSONB)
-  @Field(() => [URLResolver], { nullable: true })
-  related_uris: object;
+  @Field(() => CardRelatedUris, { nullable: true })
+  related_uris: CardRelatedUris | null;
 
   @Column(DataType.DATE)
   @Field()
@@ -439,8 +538,8 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
   set_search_uri: string;
 
   @Column(DataType.STRING)
-  @Field()
-  set_type: string;
+  @Field(() => SetType)
+  set_type: SetType;
 
   @Column(DataType.STRING)
   @Field()
@@ -472,26 +571,16 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
   variation_of: string | null;
 
   @Column(DataType.STRING)
-  @Field(() => String, { nullable: true })
-  security_stamp: string | null;
+  @Field(() => SecurityStamp, { nullable: true })
+  security_stamp: SecurityStamp | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
   watermark: string | null;
 
-  /** 
-  @Column(DataType.DATE)
-  @Field({ nullable: true })
-  'preview.previewed_at': Date | null;
-
-  @Column(DataType.STRING)
-  @Field({ nullable: true })
-  'preview.source_uri': string | null;
-
-  @Column(DataType.STRING)
-  @Field({ nullable: true })
-  'preview.source': string | null;
-  */
+  @Column(DataType.JSONB)
+  @Field(() => CardPreview, { nullable: true })
+  preview: CardPreview | null;
 
   // Associations
   @HasMany(() => CardFace)
