@@ -26,6 +26,24 @@ type CardImagery {
 
   """A small full card image. Designed for use as thumbnail or list icon."""
   small: String
+
+  """A full card JPEG image"""
+  jpeg: String
+
+  """A thumbnail-sized full card WebP image"""
+  thumb: String
+
+  """A grid-sized full card WebP image"""
+  grid: String
+
+  """A display-sized full card WebP image"""
+  display: String
+
+  """A WebP crop of the card’s art only"""
+  art: String
+
+  """A cropped full card WebP image"""
+  crop: String
 }
 
 type CardFace {
@@ -33,10 +51,11 @@ type CardFace {
   card_id: UUID!
   artist: String
   artist_id: UUID
-  cmc: Int
+  cmc: Float
   color_indicator: [Color!]
   colors: [Color!]
   defense: String
+  flavor_name: String
   flavor_text: String
   illustration_id: String
   image_uris: CardImagery

@@ -41,4 +41,28 @@ export class CardImagery {
     description: 'A small full card image. Designed for use as thumbnail or list icon.',
   })
   small: string;
+
+  @Expose()
+  @Field({ nullable: true, description: 'A full card JPEG image' })
+  jpeg: string;
+
+  @Expose()
+  @Field({ nullable: true, description: 'A thumbnail-sized full card WebP image' })
+  thumb: string;
+
+  @Expose()
+  @Field({ nullable: true, description: 'A grid-sized full card WebP image' })
+  grid: string;
+
+  @Expose()
+  @Field({ nullable: true, description: 'A display-sized full card WebP image' })
+  display: string;
+
+  @Expose()
+  @Field({ nullable: true, description: 'A WebP crop of the card’s art only' })
+  art: string;
+
+  @Expose()
+  @Field({ nullable: true, description: 'A cropped full card WebP image' })
+  crop: string;
 }

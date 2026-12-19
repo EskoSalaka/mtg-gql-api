@@ -1,4 +1,4 @@
-import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { Field, Float, ObjectType } from '@nestjs/graphql';
 import {
   Column,
   DataType,
@@ -24,6 +24,7 @@ export interface CardFaceAttributes {
   color_indicator: Color[] | null;
   colors: Color[] | null;
   defense: string | null;
+  flavor_name: string | null;
   flavor_text: string | null;
   illustration_id: string | null;
   image_uris: object | null;
@@ -46,10 +47,30 @@ export interface CardFaceAttributes {
 export interface CardFaceCreationAttributes extends Optional<CardFaceAttributes, 'id'> {}
 
 export const cardFaceUpdateFields: Array<keyof CardFaceCreationAttributes> = [
+  'artist',
+  'artist_id',
+  'cmc',
+  'color_indicator',
+  'colors',
+  'defense',
+  'flavor_name',
   'flavor_text',
+  'illustration_id',
   'image_uris',
+  'layout',
+  'loyalty',
+  'mana_cost',
+  'name',
+  'object',
+  'oracle_id',
   'oracle_text',
+  'power',
+  'printed_name',
   'printed_text',
+  'printed_type_line',
+  'toughness',
+  'type_line',
+  'watermark',
 ];
 @DefaultScope(() => ({
   attributes: ['id'],
@@ -81,7 +102,7 @@ export class CardFace extends Model<CardFaceAttributes, CardFaceCreationAttribut
   artist_id: string | null;
 
   @Column(DataType.DECIMAL)
-  @Field(() => Int, { nullable: true })
+  @Field(() => Float, { nullable: true })
   cmc: number | null;
 
   @Column(DataType.JSONB)
@@ -95,6 +116,10 @@ export class CardFace extends Model<CardFaceAttributes, CardFaceCreationAttribut
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
   defense: string | null;
+
+  @Column(DataType.STRING)
+  @Field(() => String, { nullable: true })
+  flavor_name: string | null;
 
   @Column(DataType.TEXT('long'))
   @Field(() => String, { nullable: true })
