@@ -8,7 +8,7 @@ export class SetService {
 
   async findOne(id: string, fields?: { setAttributes: string[] }) {
     let result = await this.setModel.findByPk(id, {
-      attributes: fields.setAttributes,
+      attributes: fields?.setAttributes,
     });
 
     if (!result) {
@@ -25,7 +25,7 @@ export class SetService {
     },
   ) {
     let result = await this.setModel.unscoped().findAll({
-      attributes: fields.setAttributes,
+      attributes: fields?.setAttributes,
       where: query.where,
     });
 

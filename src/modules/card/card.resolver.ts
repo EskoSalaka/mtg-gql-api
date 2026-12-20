@@ -9,7 +9,7 @@ import { CardPage } from './types/card-page.type';
 import { CardService } from './card.service';
 import { Set } from '../set/models/set.model';
 import type DataLoader from 'dataloader';
-import { SetLoader } from '../set/dataloaders/set.loader';
+import { SetLoader, SetLoaderKey } from '../set/dataloaders/set.loader';
 import { Loader } from 'src/common/interceptors/dataloader.interceptor';
 import { buildPaginatedListResult } from 'src/common/types/paginated-list-result.type';
 import { CardList } from '../set/types/card-list.type';
@@ -105,7 +105,13 @@ export class CardResolver {
   }
 
   @ResolveField(() => Set)
-  async set(@Parent() parent: Card, @Loader(SetLoader) setLoader: DataLoader<Set['id'], Set>) {
-    return setLoader.load(parent.set_id);
+  async set(
+    @Parent() parent: Card,
+    @Info() context: ExecutionContextHost,
+    @Loader(SetLoader) setLoader: DataLoader<SetLoaderKey, Set>,
+  ) {
+    const attributes = fieldsList(context, { skip: ['cards', '__typename'] });
+
+    return setLoader.load({ id: parent.set_id, attributes });
   }
 }
