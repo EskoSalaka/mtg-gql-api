@@ -175,12 +175,14 @@ export class DBUpdateService {
         this.logger.log(`Done inserting ${rulingCount} rulings...`);
         await this.updateSymbology(tx, files.symbology);
       });
+      this.logger.log('Update complete');
     } catch (error) {
       log(error);
       this.logger.error('Update Failed. Rolling back update...');
       this.logger.error(error);
+
+      throw error;
     } finally {
-      this.logger.log('Update complete');
       this.logger.log('--------------------------------------------------------------');
     }
   }
@@ -292,10 +294,7 @@ export class DBUpdateService {
 }
 
 export type ScryfallCardBulkDataType =
-  | 'oracle_cards'
-  | 'unique_artwork'
-  | 'default_cards'
-  | 'all_cards';
+  'oracle_cards' | 'unique_artwork' | 'default_cards' | 'all_cards';
 
 export interface IScryfallBulkData {
   object: 'bulk_data';

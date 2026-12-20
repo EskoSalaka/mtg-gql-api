@@ -41,11 +41,13 @@ async function bootstrap() {
   const app = await NestFactory.createApplicationContext(AppModule);
   await app.init();
 
-  let dbUpdateService = app.get(DBUpdateService);
-
-  await dbUpdateService.updateDb({ files });
-
-  process.kill(process.pid, 'SIGTERM');
+  try {
+    await app.get(DBUpdateService).updateDb({ files });
+  } catch {
+    process.exitCode = 1; // updateDb has logged the error
+  } finally {
+    await app.close();
+  }
 }
 
 bootstrap();
