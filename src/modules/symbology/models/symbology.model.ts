@@ -2,7 +2,7 @@ import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { UUIDResolver } from 'graphql-scalars';
 import { Column, DataType, DefaultScope, Model, Table } from 'sequelize-typescript';
 import type { Optional } from 'sequelize';
-import Color from 'src/modules/card/types/color.type';
+import { Color } from 'src/modules/card/types/card.enums';
 
 export interface SymbologyAttributes {
   id: string;

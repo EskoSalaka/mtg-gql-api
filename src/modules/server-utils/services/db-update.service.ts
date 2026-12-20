@@ -232,7 +232,9 @@ export class DBUpdateService {
 
   /**
    * Turns raw Scryfall items into validated DTOs of the given kind. Throws a ScryfallDataError
-   * describing the invalid items if any fail validation.
+   * describing the invalid items if any fail validation, including any key a DTO doesn't declare,
+   * so data Scryfall adds stops the update instead of being dropped. A key that is sent but not
+   * stored has to be declared with @Exclude().
    *
    * @param offset How many items of this kind came before these, so errors give each item's
    * position in the whole data and not just in this batch.
@@ -246,7 +248,6 @@ export class DBUpdateService {
       ScryfallDataDTO,
       { [kind]: items },
       {
-        excludeExtraneousValues: true,
         exposeUnsetFields: true,
         exposeDefaultValues: true,
       },
@@ -255,6 +256,7 @@ export class DBUpdateService {
     const errors = await validate(data, {
       skipMissingProperties: false,
       whitelist: true,
+      forbidNonWhitelisted: true,
     });
 
     if (errors.length > 0) {

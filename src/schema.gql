@@ -98,7 +98,7 @@ enum Color {
   G
 }
 
-"\n  The layout property categorizes the arrangement of card parts, faces, and other bounded regions on cards. The layout can be used to programmatically determine which other properties on a card you can expect.\n\n  Specifically:\n  \n      Cards with the layouts split, flip, transform, and double_faced_token will always have a card_faces property describing the distinct faces.\n      Cards with the layout meld will always have an all_parts property pointing to the other meld parts.\n  "
+"\n  The layout property categorizes the arrangement of card parts, faces, and other bounded regions on cards. The layout can be used to programmatically determine which other properties on a card you can expect.\n\n  Specifically:\n\n      Cards with the layouts split, flip, transform, and double_faced_token will always have a card_faces property describing the distinct faces.\n      Cards with the layout meld will always have an all_parts property pointing to the other meld parts.\n  "
 enum Layout {
   """A standard Magic card with one face"""
   normal
@@ -209,7 +209,7 @@ type Legalities {
   tlr: Legality
 }
 
-"\n  An object describing the legality of a card across play formats. Possible legalities are legal, not_legal, restricted, and banned. \n  "
+"\n  An object describing the legality of a card across play formats. Possible legalities are legal, not_legal, restricted, and banned.\n  "
 enum Legality {
   """Legal"""
   legal
@@ -423,7 +423,7 @@ type Card {
   set: Set!
 }
 
-"\n  Scryfall archives Magic cards in 17 languages (including some unofficial languages).\n\n  Each Card object indicates its language in the lang property using an ISO-like code. When available, cards may also include their printed text in printed_name, printed_type_line, and printed_text fields.\n  \n  Please note that Oracle text is always English, per game rules. Cards printed in non-English languages are a translation of the Oracle text at the time the card was printed, but these texts do not receive errata.\n  \n  Our support for multiple languages in older sets is limited. We are expanding this data slowly over time.\n  "
+"\n  Scryfall archives Magic cards in 17 languages (including some unofficial languages).\n\n  Each Card object indicates its language in the lang property using an ISO-like code. When available, cards may also include their printed text in printed_name, printed_type_line, and printed_text fields.\n\n  Please note that Oracle text is always English, per game rules. Cards printed in non-English languages are a translation of the Oracle text at the time the card was printed, but these texts do not receive errata.\n\n  Our support for multiple languages in older sets is limited. We are expanding this data slowly over time.\n  "
 enum Language {
   """English"""
   en
@@ -566,7 +566,7 @@ enum Finish {
   etched
 }
 
-"\n  The frame_effects field tracks additional frame artwork applied over a particular frame. \n  For example, there are both 2003 and 2015-frame cards with the Nyx-touched effect.\n  "
+"\n  The frame_effects field tracks additional frame artwork applied over a particular frame.\n  For example, there are both 2003 and 2015-frame cards with the Nyx-touched effect.\n  "
 enum FrameEffect {
   """The cards have a legendary crown"""
   legendary
@@ -653,7 +653,7 @@ enum FrameEffect {
   surgefoil
 }
 
-"\n  The frame field tracks the edition of the card frame of used for the re/print in question. \n  The overall Magic frame has gone though several major revisions in the game's lifetime.\n  "
+"\n  The frame field tracks the edition of the card frame of used for the re/print in question.\n  The overall Magic frame has gone though several major revisions in the game's lifetime.\n  "
 enum Frame {
   """The original Magic card frame, starting from Limited Edition Alpha."""
   y1993

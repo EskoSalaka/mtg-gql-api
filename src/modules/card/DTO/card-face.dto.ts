@@ -1,7 +1,8 @@
 import { ObjectType } from '@nestjs/graphql';
-import Color from '../types/color.type';
-import { Expose } from 'class-transformer';
-import { IsEnum, IsNumber, IsOptional, IsString, IsUUID } from 'class-validator';
+import { Color } from '../types/card.enums';
+import { Expose, Type } from 'class-transformer';
+import { IsEnum, IsNumber, IsOptional, IsString, IsUUID, ValidateNested } from 'class-validator';
+import { CardImagery } from '../types/card-imagery.type';
 
 @ObjectType()
 export class CardFaceDTO {
@@ -60,7 +61,9 @@ export class CardFaceDTO {
 
   @Expose()
   @IsOptional()
-  image_uris: Object | null = null;
+  @ValidateNested()
+  @Type(() => CardImagery)
+  image_uris: CardImagery | null = null;
 
   @Expose()
   @IsOptional()

@@ -22,6 +22,7 @@ export class PriceDto {
 
   @Expose()
   @IsOptional()
+  @IsString()
   eur: string | null = null;
 
   @Expose()

@@ -28,7 +28,7 @@ export class SetResolver {
     @Args() query: SetWhereArgs,
     @SelectedFields(Set, 'rows') setFields: ModelField<Set>[],
   ) {
-    let rows = await this.setService.findAll(query, { setFields });
+    const rows = await this.setService.findAll(query, { setFields });
 
     return { rows, total_rows: rows.length };
   }
@@ -41,7 +41,7 @@ export class SetResolver {
     @SelectedFields(Ruling, 'rows.rulings') rulingFields: ModelField<Ruling>[],
     @SelectedFields(LatestPrice, 'rows.prices') priceFields: ModelField<LatestPrice>[],
   ) {
-    let cards = await parent.getCards({
+    const cards = await parent.getCards({
       attributes: cardFields,
       include: [
         {

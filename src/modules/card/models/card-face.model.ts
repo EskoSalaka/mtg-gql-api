@@ -11,9 +11,8 @@ import {
 } from 'sequelize-typescript';
 import { Card } from './card.model';
 import { UUIDResolver } from 'graphql-scalars';
-import Color from '../types/color.type';
+import { Color, Layout } from '../types/card.enums';
 import { CardImagery } from '../types/card-imagery.type';
-import Layout from '../types/layout.type';
 import { Optional } from 'sequelize';
 
 export interface CardFaceAttributes {
@@ -27,7 +26,7 @@ export interface CardFaceAttributes {
   flavor_name: string | null;
   flavor_text: string | null;
   illustration_id: string | null;
-  image_uris: object | null;
+  image_uris: CardImagery | null;
   layout: string | null;
   loyalty: string | null;
   mana_cost: string;
@@ -131,7 +130,7 @@ export class CardFace extends Model<CardFaceAttributes, CardFaceCreationAttribut
 
   @Column(DataType.JSONB)
   @Field(() => CardImagery, { nullable: true })
-  image_uris: object | null;
+  image_uris: CardImagery | null;
 
   @Column(DataType.STRING)
   @Field(() => Layout, { nullable: true })

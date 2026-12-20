@@ -1,6 +1,7 @@
 import { Field, ObjectType } from '@nestjs/graphql';
 import { Expose } from 'class-transformer';
-import RelatedCardComponent from './related-card-component.type';
+import { IsEnum, IsString, IsUrl, IsUUID } from 'class-validator';
+import { RelatedCardComponent } from './card.enums';
 
 @ObjectType({
   description: `An object describing a related card.
@@ -11,14 +12,17 @@ import RelatedCardComponent from './related-card-component.type';
 })
 export class RelatedCardInfo {
   @Expose()
+  @IsUUID()
   @Field({ description: 'The ID of the related card.' })
   id: string;
 
   @Expose()
+  @IsString()
   @Field({ description: 'A content type for this object, always related_card. ' })
   object: string;
 
   @Expose()
+  @IsEnum(RelatedCardComponent)
   @Field(() => RelatedCardComponent, {
     description: `A field explaining what role this card plays in this relationship,
     one of token, meld_part, meld_result, or combo_piece. `,
@@ -26,14 +30,17 @@ export class RelatedCardInfo {
   component: RelatedCardComponent;
 
   @Expose()
+  @IsString()
   @Field({ description: 'The name of the related card.' })
   name: string;
 
   @Expose()
+  @IsString()
   @Field({ description: 'The type line of the related card.' })
   type_line: string;
 
   @Expose()
+  @IsUrl()
   @Field({ description: 'The URI for this card on Scryfall API.' })
   uri: string;
 }

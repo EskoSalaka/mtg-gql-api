@@ -10,25 +10,27 @@ import {
   Model,
   Table,
 } from 'sequelize-typescript';
-import Color from '../types/color.type';
-import ManaType from '../types/mana-type.type';
-import Game from '../types/game.type';
-import GameChangerCategory from '../types/game-changer-category.type';
-import Rarity from '../types/rarity.type';
-import BorderColor from '../types/border-color.type';
-import ImageStatus from '../types/image-status.type';
-import SecurityStamp from '../types/security-stamp.type';
-import Finish from '../types/finish.type';
-import SetType from 'src/modules/set/types/set-type.type';
+import {
+  BorderColor,
+  Color,
+  Finish,
+  Frame,
+  FrameEffect,
+  Game,
+  GameChangerCategory,
+  ImageStatus,
+  Language,
+  Layout,
+  ManaType,
+  Rarity,
+  SecurityStamp,
+} from '../types/card.enums';
+import { SetType } from 'src/modules/set/types/set.enums';
 import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
 import { URLResolver, UUIDResolver } from 'graphql-scalars';
-import Language from '../types/language.type';
 import { CardImagery } from '../types/card-imagery.type';
 import { CardFace } from './card-face.model';
 import { Set } from 'src/modules/set/models/set.model';
-import Layout from '../types/layout.type';
-import Frame from '../types/frame.type';
-import FrameEffect from '../types/frame-effect.type';
 import { Legalities } from '../types/legalities.type';
 import { RelatedCardInfo } from '../types/related-object.type';
 import { Ruling } from '../../ruling/models/ruling.model';
@@ -40,7 +42,7 @@ import { CardPurchaseUris } from '../types/card-purchase-uris.type';
 export interface CardAttributes {
   //Core Card Fields
   id: string;
-  lang: Language;
+  lang: Language | null;
   arena_id: number | null;
   mtgo_id: number | null;
   mtgo_foil_id: number | null;
@@ -50,15 +52,15 @@ export interface CardAttributes {
   tcgplayer_etched_id: number | null;
   cardmarket_id: number | null;
   object: string;
-  layout: string;
+  layout: Layout;
   oracle_id: string | null;
-  prints_search_uri: string;
-  rulings_uri: string;
+  prints_search_uri: string | null;
+  rulings_uri: string | null;
   scryfall_uri: string;
   uri: string;
 
   //Gameplay Fields
-  all_parts: any | null;
+  all_parts: RelatedCardInfo[] | null;
   cmc: number | null;
   color_identity: Color[];
   color_indicator: Color[] | null;
@@ -69,7 +71,7 @@ export interface CardAttributes {
   game_changer_category: GameChangerCategory | null;
   hand_modifier: string | null;
   keywords: string[];
-  legalities: Legalities;
+  legalities: Legalities | null;
   life_modifier: string | null;
   loyalty: string | null;
   mana_cost: string | null;
@@ -95,8 +97,8 @@ export interface CardAttributes {
   finishes: Finish[] | null;
   flavor_name: string | null;
   flavor_text: string | null;
-  frame_effects: string[] | null;
-  frame: string;
+  frame_effects: FrameEffect[] | null;
+  frame: Frame;
   full_art: boolean;
   games: Game[] | null;
   highres_image: boolean;
@@ -241,7 +243,7 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
   @Index
   @Column(DataType.STRING)
   @Field(() => Language, { nullable: true })
-  lang: Language;
+  lang: Language | null;
 
   @Column(DataType.INTEGER)
   @Field(() => Int, { nullable: true })
@@ -281,7 +283,7 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
 
   @Column(DataType.STRING)
   @Field(() => Layout)
-  layout: string;
+  layout: Layout;
 
   @Index
   @Column({ type: DataType.UUID, allowNull: true })
@@ -290,11 +292,11 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
 
   @Column(DataType.STRING)
   @Field(() => URLResolver, { nullable: true })
-  prints_search_uri: string;
+  prints_search_uri: string | null;
 
   @Column(DataType.STRING)
   @Field(() => URLResolver, { nullable: true })
-  rulings_uri: string;
+  rulings_uri: string | null;
 
   @Column(DataType.STRING)
   @Field(() => URLResolver)
@@ -352,7 +354,7 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
 
   @Column(DataType.JSONB)
   @Field(() => Legalities, { nullable: true })
-  legalities: Legalities;
+  legalities: Legalities | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
@@ -451,11 +453,11 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
 
   @Column(DataType.JSONB)
   @Field(() => [FrameEffect], { nullable: true })
-  frame_effects: string[] | null;
+  frame_effects: FrameEffect[] | null;
 
   @Column(DataType.STRING)
   @Field(() => Frame)
-  frame: string;
+  frame: Frame;
 
   @Column(DataType.BOOLEAN)
   @Field()

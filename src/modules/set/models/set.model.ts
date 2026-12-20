@@ -2,7 +2,7 @@ import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { UUIDResolver } from 'graphql-scalars';
 import { Column, DataType, DefaultScope, HasMany, Model, Table } from 'sequelize-typescript';
 import { Card } from 'src/modules/card/models/card.model';
-import SetType from '../types/set-type.type';
+import { SetType } from '../types/set.enums';
 import type { HasManyGetAssociationsMixin } from 'sequelize';
 
 export interface SetAttributes {
@@ -13,7 +13,7 @@ export interface SetAttributes {
   arena_code: string | null;
   tcgplayer_id: number | null;
   name: string;
-  set_type: string;
+  set_type: SetType;
   released_at: Date | null;
   block_code: string | null;
   block: string | null;
@@ -94,7 +94,7 @@ export class Set extends Model<SetAttributes, SetCreationAttributes> {
 
   @Column(DataType.STRING)
   @Field(() => SetType)
-  set_type: string;
+  set_type: SetType;
 
   @Column(DataType.DATE)
   @Field(() => Date, { nullable: true })

@@ -15,8 +15,8 @@ export interface PriceAttributes {
   eur_foil: string | null;
   eur_etched: string | null;
   tix: string | null;
-  created_at: Date;
-  updated_at: Date;
+  created_at: Date | null;
+  updated_at: Date | null;
 }
 
 export interface PriceCreationAttributes extends Optional<
@@ -110,14 +110,14 @@ export class Price extends Model<PriceAttributes, PriceCreationAttributes> {
     type: DataType.DATE,
     allowNull: true,
   })
-  created_at: Date;
+  created_at: Date | null;
 
   @Field(() => Date, { nullable: true })
   @Column({
     type: DataType.DATE,
     allowNull: true,
   })
-  updated_at: Date;
+  updated_at: Date | null;
 }
 
 @Table({ tableName: 'LatestPrices', underscored: true, timestamps: true })

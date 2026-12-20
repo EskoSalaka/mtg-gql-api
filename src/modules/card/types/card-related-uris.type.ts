@@ -1,16 +1,25 @@
 import { Field, ObjectType } from '@nestjs/graphql';
+import { IsOptional, IsUrl } from 'class-validator';
 
 @ObjectType()
 export class CardRelatedUris {
-  @Field({ nullable: true })
-  gatherer: string;
+  @IsOptional()
+  @IsUrl()
+  @Field(() => String, { nullable: true })
+  gatherer: string | null;
 
-  @Field({ nullable: true })
-  tcgplayer_infinite_articles: string;
+  @IsOptional()
+  @IsUrl()
+  @Field(() => String, { nullable: true })
+  tcgplayer_infinite_articles: string | null;
 
-  @Field({ nullable: true })
-  tcgplayer_infinite_decks: string;
+  @IsOptional()
+  @IsUrl()
+  @Field(() => String, { nullable: true })
+  tcgplayer_infinite_decks: string | null;
 
-  @Field({ nullable: true })
-  edhrec: string;
+  @IsOptional()
+  @IsUrl()
+  @Field(() => String, { nullable: true })
+  edhrec: string | null;
 }

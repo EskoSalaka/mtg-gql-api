@@ -1,7 +1,6 @@
-import Language from '../types/language.type';
+import { Color, Language } from '../types/card.enums';
 import { CardFaceDTO } from './card-face.dto';
-import Color from '../types/color.type';
-import { Expose, Transform, Type } from 'class-transformer';
+import { Exclude, Expose, Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
@@ -9,7 +8,7 @@ import {
   IsDefined,
   IsEnum,
   IsNumber,
-  IsObject,
+  isObject,
   IsOptional,
   IsString,
   IsUrl,
@@ -17,7 +16,12 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { PriceDto } from './price.dto';
-import * as _ from 'lodash';
+import { CardImagery } from '../types/card-imagery.type';
+import { CardPreview } from '../types/card-preview.type';
+import { CardPurchaseUris } from '../types/card-purchase-uris.type';
+import { CardRelatedUris } from '../types/card-related-uris.type';
+import { Legalities } from '../types/legalities.type';
+import { RelatedCardInfo } from '../types/related-object.type';
 
 export class CardDTO {
   /**
@@ -47,8 +51,11 @@ export class CardDTO {
 
   @Expose()
   @IsDefined()
+  @ValidateNested()
   @Type(() => PriceDto)
-  @Transform(({ value, obj }) => ({ ...value, card_id: obj.id }))
+  @Transform(({ value, obj }) =>
+    isObject(value) ? Object.assign(value, { card_id: obj.id }) : value,
+  )
   prices: PriceDto;
 
   //Core Card Fields
@@ -134,7 +141,9 @@ export class CardDTO {
   @Expose()
   @IsOptional()
   @IsArray()
-  all_parts: any | null = null;
+  @ValidateNested({ each: true })
+  @Type(() => RelatedCardInfo)
+  all_parts: RelatedCardInfo[] | null = null;
 
   @Expose()
   @IsNumber()
@@ -186,7 +195,9 @@ export class CardDTO {
 
   @Expose()
   @IsDefined()
-  legalities: object;
+  @ValidateNested()
+  @Type(() => Legalities)
+  legalities: Legalities;
 
   @Expose()
   @IsOptional()
@@ -331,7 +342,9 @@ export class CardDTO {
 
   @Expose()
   @IsOptional()
-  image_uris: object | null = null;
+  @ValidateNested()
+  @Type(() => CardImagery)
+  image_uris: CardImagery | null = null;
 
   @Expose()
   @IsBoolean()
@@ -363,7 +376,9 @@ export class CardDTO {
 
   @Expose()
   @IsOptional()
-  purchase_uris: object | null = null;
+  @ValidateNested()
+  @Type(() => CardPurchaseUris)
+  purchase_uris: CardPurchaseUris | null = null;
 
   @Expose()
   @IsString()
@@ -371,7 +386,9 @@ export class CardDTO {
 
   @Expose()
   @IsDefined()
-  related_uris: object;
+  @ValidateNested()
+  @Type(() => CardRelatedUris)
+  related_uris: CardRelatedUris;
 
   @Expose()
   @IsDateString()
@@ -438,8 +455,19 @@ export class CardDTO {
 
   @Expose()
   @IsOptional()
-  @IsObject()
-  preview: { previewed_at?: string; source_uri?: string; source?: string } | null = null;
+  @ValidateNested()
+  @Type(() => CardPreview)
+  preview: CardPreview | null = null;
+
+  // Sent by Scryfall but not stored. Every other unknown key fails the update.
+  @Exclude()
+  foil: unknown; // deprecated by Scryfall, replaced by `finishes`
+
+  @Exclude()
+  nonfoil: unknown; // deprecated by Scryfall, replaced by `finishes`
+
+  @Exclude()
+  image_updated_at: unknown; // not stored yet
 }
 
 export class CardRulingDTO {

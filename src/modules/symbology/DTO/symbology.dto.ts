@@ -8,7 +8,7 @@ import {
   IsString,
   ValidateIf,
 } from 'class-validator';
-import Color from 'src/modules/card/types/color.type';
+import { Color } from 'src/modules/card/types/card.enums';
 
 export class SymbologyDTO {
   @Expose()
