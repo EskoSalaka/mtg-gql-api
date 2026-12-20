@@ -4,7 +4,6 @@ import { CardFace } from './models/card-face.model';
 import { LatestPrice } from './models/price.model';
 import { Ruling } from '../ruling/models/ruling.model';
 import { SelectedFields, type ModelField } from 'src/common/decorators/selected-fields.decorator';
-import * as _ from 'lodash';
 import { Inject, Logger } from '@nestjs/common';
 import { DefaultQueryArgs, WhereQueryArgs } from 'src/common/types/default-query-args.type';
 import { CardPage } from './types/card-page.type';
@@ -50,7 +49,7 @@ export class CardResolver {
     @SelectedFields(Ruling, 'rows.rulings') rulingFields: ModelField<Ruling>[],
     @SelectedFields(LatestPrice, 'rows.prices') priceFields: ModelField<LatestPrice>[],
   ) {
-    let { count, rows } = await this.cardService.findAndCountAll(query, {
+    const { count, rows } = await this.cardService.findAndCountAll(query, {
       cardFields,
       cardFaceFields,
       rulingFields,
@@ -85,7 +84,7 @@ export class CardResolver {
     @SelectedFields(Ruling, 'rows.rulings') rulingFields: ModelField<Ruling>[],
     @SelectedFields(LatestPrice, 'rows.prices') priceFields: ModelField<LatestPrice>[],
   ): Promise<typeof RandomCardsResult> {
-    let result = await this.cardService.findManyRandom(
+    const result = await this.cardService.findManyRandom(
       options.count,
       options.allow_dulicates,
       query,
