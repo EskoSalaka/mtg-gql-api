@@ -9,6 +9,7 @@ import {
   IsDefined,
   IsEnum,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   IsUrl,
@@ -35,7 +36,7 @@ export class CardDTO {
   @ValidateNested({ each: true })
   @Type(() => CardFaceDTO)
   @Transform(({ value, obj }) =>
-    value.map((v, i) => {
+    value.map((v: CardFaceDTO, i: number) => {
       v.card_id = obj.id;
       v.id = `${obj.id}-${i}`;
 
@@ -79,6 +80,11 @@ export class CardDTO {
   @IsNumber({}, { each: true })
   @IsOptional()
   multiverse_ids: number[] | null = null;
+
+  @Expose()
+  @IsOptional()
+  @IsString()
+  resource_id: string | null = null;
 
   @Expose()
   @IsOptional()
@@ -158,6 +164,16 @@ export class CardDTO {
   @Expose()
   @IsOptional()
   edhrec_rank: number | null = null;
+
+  @Expose()
+  @IsOptional()
+  @IsBoolean()
+  game_changer: boolean | null = null;
+
+  @Expose()
+  @IsOptional()
+  @IsString()
+  game_changer_category: string | null = null;
 
   @Expose()
   @IsOptional()
@@ -420,19 +436,10 @@ export class CardDTO {
   @IsString()
   watermark: string | null = null;
 
-  /** 
-  @Column(DataType.DATE)
-  @Field({ nullable: true })
-  'preview.previewed_at': Date | null = null;
-
-  
-  @Field({ nullable: true })
-  'preview.source_uri': string | null = null;
-
-  
-  @Field({ nullable: true })
-  'preview.source': string | null = null;
-  */
+  @Expose()
+  @IsOptional()
+  @IsObject()
+  preview: { previewed_at?: string; source_uri?: string; source?: string } | null = null;
 }
 
 export class CardRulingDTO {

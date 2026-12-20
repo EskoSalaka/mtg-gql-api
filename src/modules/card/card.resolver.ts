@@ -1,19 +1,23 @@
-import { Args, Info, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
-import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { Card } from './models/card.model';
-const { fieldsList } = require('graphql-fields-list');
-import * as _ from 'lodash';
+import { CardFace } from './models/card-face.model';
+import { LatestPrice } from './models/price.model';
+import { Ruling } from '../ruling/models/ruling.model';
+import { SelectedFields, type ModelField } from 'src/common/decorators/selected-fields.decorator';
 import { Inject, Logger } from '@nestjs/common';
-import { DefaultQueryArgs, WhereQueryArgs } from 'src/common/types/default-query-args.type';
+import { CardQueryArgs, CardWhereArgs } from './types/card-query-args.type';
 import { CardPage } from './types/card-page.type';
 import { CardService } from './card.service';
 import { Set } from '../set/models/set.model';
 import type DataLoader from 'dataloader';
-import { SetLoader } from '../set/dataloaders/set.loader';
+import { SetLoader, SetLoaderKey } from '../set/dataloaders/set.loader';
 import { Loader } from 'src/common/interceptors/dataloader.interceptor';
 import { buildPaginatedListResult } from 'src/common/types/paginated-list-result.type';
-import { CardList } from '../set/types/card-list.type';
 import { RandomCardsOptionsInput } from './types/random-cards-options-input.type';
+import { CardResult } from './types/card-result.type';
+import { RandomCardResult } from './types/random-card-result.type';
+import { RandomCardsResult } from './types/random-cards-result.type';
+import { RandomCardGenerationError } from './types/random-card-generation-error.type';
 
 @Resolver(() => Card)
 export class CardResolver {
@@ -21,91 +25,90 @@ export class CardResolver {
 
   constructor(@Inject(CardService) private cardService: CardService) {}
 
-  @Query(() => Card)
-  async card(@Args('id') id: string, @Info() context: ExecutionContextHost) {
-    let cardAttributes = fieldsList(context, {
-      skip: ['card_faces', 'rulings', 'prices', 'set'],
-    });
-    let cardFaceAttributes = fieldsList(context, { path: 'card_faces' });
-    let rulingAttributes = fieldsList(context, { path: 'rulings' });
-    let priceAttributes = fieldsList(context, { path: 'prices' });
-
+  @Query(() => CardResult)
+  async card(
+    @Args('id') id: string,
+    @SelectedFields(Card) cardFields: ModelField<Card>[],
+    @SelectedFields(CardFace, 'card_faces') cardFaceFields: ModelField<CardFace>[],
+    @SelectedFields(Ruling, 'rulings') rulingFields: ModelField<Ruling>[],
+    @SelectedFields(LatestPrice, 'prices') priceFields: ModelField<LatestPrice>[],
+  ): Promise<typeof CardResult> {
     return this.cardService.findone(id, {
-      cardAttributes,
-      cardFaceAttributes,
-      rulingAttributes,
-      priceAttributes,
+      cardFields,
+      cardFaceFields,
+      rulingFields,
+      priceFields,
     });
   }
 
   @Query(() => CardPage)
-  async cards(@Args() query: DefaultQueryArgs, @Info() context: ExecutionContextHost) {
-    let cardAttributes = fieldsList(context, {
-      path: 'rows',
-      skip: ['rows.card_faces', 'rows.rulings', 'rows.prices', 'rows.set'],
-    });
-    let cardFaceAttributes = fieldsList(context, { path: 'rows.card_faces' });
-    let rulingAttributes = fieldsList(context, { path: 'rows.rulings' });
-    let priceAttributes = fieldsList(context, { path: 'rows.prices' });
-
-    let { count, rows } = await this.cardService.findAndCountAll(query, {
-      cardAttributes,
-      cardFaceAttributes,
-      rulingAttributes,
-      priceAttributes,
+  async cards(
+    @Args() query: CardQueryArgs,
+    @SelectedFields(Card, 'rows') cardFields: ModelField<Card>[],
+    @SelectedFields(CardFace, 'rows.card_faces') cardFaceFields: ModelField<CardFace>[],
+    @SelectedFields(Ruling, 'rows.rulings') rulingFields: ModelField<Ruling>[],
+    @SelectedFields(LatestPrice, 'rows.prices') priceFields: ModelField<LatestPrice>[],
+  ) {
+    const { count, rows } = await this.cardService.findAndCountAll(query, {
+      cardFields,
+      cardFaceFields,
+      rulingFields,
+      priceFields,
     });
 
     return buildPaginatedListResult(query, rows, count);
   }
 
-  @Query(() => Card)
-  async random_card(@Args() query: WhereQueryArgs, @Info() context: ExecutionContextHost) {
-    let cardAttributes = fieldsList(context, {
-      skip: ['card_faces', 'rulings', 'prices', 'set'],
-    });
-    let cardFaceAttributes = fieldsList(context, { path: 'card_faces' });
-    let rulingAttributes = fieldsList(context, { path: 'rulings' });
-    let priceAttributes = fieldsList(context, { path: 'prices' });
-
+  @Query(() => RandomCardResult)
+  async random_card(
+    @Args() query: CardWhereArgs,
+    @SelectedFields(Card) cardFields: ModelField<Card>[],
+    @SelectedFields(CardFace, 'card_faces') cardFaceFields: ModelField<CardFace>[],
+    @SelectedFields(Ruling, 'rulings') rulingFields: ModelField<Ruling>[],
+    @SelectedFields(LatestPrice, 'prices') priceFields: ModelField<LatestPrice>[],
+  ): Promise<typeof RandomCardResult> {
     return this.cardService.findOneRandom(query, {
-      cardAttributes,
-      cardFaceAttributes,
-      rulingAttributes,
-      priceAttributes,
+      cardFields,
+      cardFaceFields,
+      rulingFields,
+      priceFields,
     });
   }
 
-  @Query(() => CardList)
+  @Query(() => RandomCardsResult)
   async random_cards(
     @Args('options') options: RandomCardsOptionsInput,
-    @Args() query: WhereQueryArgs,
-    @Info() context: ExecutionContextHost,
-  ) {
-    let cardAttributes = fieldsList(context, {
-      path: 'rows',
-      skip: ['rows.card_faces', 'rows.rulings', 'rows.prices', 'rows.set'],
-    });
-    let cardFaceAttributes = fieldsList(context, { path: 'rows.card_faces' });
-    let rulingAttributes = fieldsList(context, { path: 'rows.rulings' });
-    let priceAttributes = fieldsList(context, { path: 'rows.prices' });
-
-    let rows = await this.cardService.findManyRandom(
+    @Args() query: CardWhereArgs,
+    @SelectedFields(Card, 'rows') cardFields: ModelField<Card>[],
+    @SelectedFields(CardFace, 'rows.card_faces') cardFaceFields: ModelField<CardFace>[],
+    @SelectedFields(Ruling, 'rows.rulings') rulingFields: ModelField<Ruling>[],
+    @SelectedFields(LatestPrice, 'rows.prices') priceFields: ModelField<LatestPrice>[],
+  ): Promise<typeof RandomCardsResult> {
+    const result = await this.cardService.findManyRandom(
       options.count,
       options.allow_dulicates,
       query,
       {
-        cardAttributes,
-        cardFaceAttributes,
-        rulingAttributes,
-        priceAttributes,
+        cardFields,
+        cardFaceFields,
+        rulingFields,
+        priceFields,
       },
     );
 
-    return { rows, total_rows: options.count };
+    if (result instanceof RandomCardGenerationError) {
+      return result;
+    }
+
+    return { rows: result, total_rows: options.count };
   }
 
   @ResolveField(() => Set)
-  async set(@Parent() parent: Card, @Loader(SetLoader) setLoader: DataLoader<Set['id'], Set>) {
-    return setLoader.load(parent.set_id);
+  async set(
+    @Parent() parent: Card,
+    @SelectedFields(Set) setFields: ModelField<Set>[],
+    @Loader(SetLoader) setLoader: DataLoader<SetLoaderKey, Set>,
+  ) {
+    return setLoader.load({ id: parent.set_id, fields: setFields });
   }
 }

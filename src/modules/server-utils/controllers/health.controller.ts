@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
+import { HealthCheck, HealthCheckService, type HealthIndicatorStatus } from '@nestjs/terminus';
 import { Sequelize } from 'sequelize-typescript';
 
 @Controller('health')
@@ -12,7 +12,7 @@ export class HealthController {
   @Get()
   @HealthCheck()
   async check() {
-    let sequelizeStatus;
+    let sequelizeStatus: HealthIndicatorStatus;
 
     try {
       await this.sequelize.authenticate();

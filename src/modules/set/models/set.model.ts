@@ -14,7 +14,7 @@ export interface SetAttributes {
   tcgplayer_id: number | null;
   name: string;
   set_type: string;
-  released_at: Date;
+  released_at: Date | null;
   block_code: string | null;
   block: string | null;
   parent_set_code: string | null;
@@ -32,7 +32,19 @@ export interface SetAttributes {
 export interface SetCreationAttributes extends SetAttributes {}
 
 export const setUpdateFields: Array<keyof SetCreationAttributes> = [
+  'object',
+  'code',
+  'mtgo_code',
+  'arena_code',
+  'tcgplayer_id',
+  'name',
+  'set_type',
+  'released_at',
+  'block_code',
+  'block',
+  'parent_set_code',
   'card_count',
+  'printed_size',
   'digital',
   'foil_only',
   'nonfoil_only',
@@ -54,7 +66,7 @@ export class Set extends Model<SetAttributes, SetCreationAttributes> {
     type: DataType.UUID,
   })
   @Field(() => UUIDResolver)
-  id: string;
+  override id: string;
 
   @Column(DataType.STRING)
   @Field()
@@ -72,7 +84,7 @@ export class Set extends Model<SetAttributes, SetCreationAttributes> {
   @Field(() => String, { nullable: true })
   arena_code: string | null;
 
-  @Column(DataType.STRING)
+  @Column(DataType.INTEGER)
   @Field(() => Int, { nullable: true })
   tcgplayer_id: number | null;
 
@@ -85,8 +97,8 @@ export class Set extends Model<SetAttributes, SetCreationAttributes> {
   set_type: string;
 
   @Column(DataType.DATE)
-  @Field()
-  released_at: Date;
+  @Field(() => Date, { nullable: true })
+  released_at: Date | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
@@ -100,8 +112,8 @@ export class Set extends Model<SetAttributes, SetCreationAttributes> {
   @Field(() => String, { nullable: true })
   parent_set_code: string | null;
 
-  @Column(DataType.STRING)
-  @Field()
+  @Column(DataType.INTEGER)
+  @Field(() => Int)
   card_count: number;
 
   @Column(DataType.INTEGER)

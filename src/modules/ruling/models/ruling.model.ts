@@ -5,7 +5,7 @@ import { Card } from 'src/modules/card/models/card.model';
 
 export interface RulingAttributes {
   id: string;
-  card_id: string;
+  oracle_id: string;
   source: string;
   published_at: Date;
   comment: string;
@@ -31,7 +31,7 @@ export class Ruling extends Model<RulingAttributes, RulingCreationAttributes> {
     defaultValue: DataType.UUIDV4,
   })
   @Field(() => String)
-  id: string;
+  override id: string;
 
   @Index
   @Column({
@@ -70,6 +70,6 @@ export class Ruling extends Model<RulingAttributes, RulingCreationAttributes> {
     sourceKey: 'oracle_id',
     foreignKey: 'oracle_id',
   })
-  @Field(() => [Card], { nullable: true })
-  cards: Card[] | null;
+  @Field(() => [Card])
+  cards: Card[];
 }

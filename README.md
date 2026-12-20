@@ -91,6 +91,23 @@ all the required tables
 $ npm run update-db
 ```
 
+#### Postgres with Docker
+
+The docker-compose.yaml has a local Postgres server for development and testing. Start it and fill it with Scryfall data:
+
+```bash
+$ docker compose up -d postgres
+$ docker compose run --rm postgres-seed
+```
+
+The seed creates the tables and loads the newest files of each kind in `data/scryfall` (`default-cards-*`, `sets-*`, `rulings-*` and `symbology-*`, as .json or .jsonl, optionally gzipped). Any kind it doesn't find there is downloaded from Scryfall. Then point the app at the database:
+
+```
+DB_URI="postgres://mtg:mtg@localhost:5432/mtg"
+```
+
+The server only accepts connections from your own machine. To use another port than 5432, set `POSTGRES_PORT` when starting it and use the same port in `DB_URI`. The data is kept in the Docker volume `postgres-data` until you delete it with `docker compose --profile postgres down -v`.
+
 ### Running the app
 
 ```bash
@@ -117,11 +134,11 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
-## Schema & Apollo Playground
+## Schema & GraphiQL
 
 The gql schema of the server can be found at the 'schema.gql' file. This file is updated automatically whenever any changes are made to the Resolvers or Types defined in the project.
 
-Apollo Playground is currently enabled by default and you can access it at whatever PORT the server is running. For example, by default at http://localhost:3000/graphql
+GraphiQL is currently enabled by default and you can access it at whatever PORT the server is running. For example, by default at http://localhost:3000/graphql. Set APOLLO_PLAYGROUND=false to disable it.
 
 ## Queries and Pagination
 
@@ -131,49 +148,34 @@ Some Queries return a possibly large list of related objects such as Set-->Cards
 
 In the case where the set of related objects is small, only the objects are returned.
 
-The Queries that support filtering contain a 'where' argument, which is a JSON object that is turned into a query for Sequelize. It behaves in a very similar manner than the normal Sequelize 'where' and supports complex queries combining OR and AND clauses on the columns of the tables.
+### Filtering
 
-The where JSON supports these following set of operations that act on the fields of the queries objects:
+The Queries that support filtering take a `where` argument whose type is generated from the queried table: `cards`, `random_card` and `random_cards` take a `CardWhereInput`, `rulings` a `RulingWhereInput`, `sets` a `SetWhereInput` and `symbology` a `SymbologyWhereInput`. GraphiQL autocompletes their fields and operators, and the server rejects unknown fields and values of the wrong type.
 
-```
-    eq: '$eq',
-    ne: '$ne',
-    gte: '$gte',
-    gt: '$gt',
-    lte: '$lte',
-    lt: '$lt',
-    not: '$not',
-    in: '$in',
-    notIn: '$notIn',
-    is: '$is',
-    like: '$like',
-    notLike: '$notLike',
-    iLike: '$iLike',
-    notILike: '$notILike',
-    regexp: '$regexp',
-    notRegexp: '$notRegexp',
-    iRegexp: '$iRegexp',
-    notIRegexp: '$notIRegexp',
-    between: '$between',
-    notBetween: '$notBetween',
-    overlap: '$overlap',
-    contains: '$contains',
-    contained: '$contained',
-    adjacent: '$adjacent',
-    strictLeft: '$strictLeft',
-    strictRight: '$strictRight',
-    noExtendRight: '$noExtendRight',
-    noExtendLeft: '$noExtendLeft',
-    and: '$and',
-    or: '$or',
-    any: '$any',
-    all: '$all',
-    values: '$values',
-```
+Each field filters one column with the operators that suit its type. A row matches when every given field matches, and a field matches when every given operator matches.
 
-Which sort of operations you need to use on each fields depends on your database and the type of the field. Most of the fields are just strings or numbers and filtering by these is trivial. Any sort of Array or JSON fields such as colors or prices are saved in the database as JSONB and are a bit tricker. For sqlite, you have to treat the values of these fields (like colors: '["R","W"]') as strings. For postgres, you need to do a JSON query. There are some samples of each below.
+| Filter                                  | Used for                               | Operators                                                                   |
+| --------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------- |
+| `StringFilter`                          | text                                   | `eq`, `ne`, `in`, `notIn`, `like`, `notLike`, `iLike`, `notILike`, `isNull` |
+| `UUIDFilter`                            | ids                                    | `eq`, `ne`, `in`, `notIn`, `isNull`                                         |
+| `IntFilter`, `FloatFilter`              | numbers, prices                        | `eq`, `ne`, `in`, `notIn`, `gt`, `gte`, `lt`, `lte`, `isNull`               |
+| `BooleanFilter`                         | true/false                             | `eq`, `isNull`                                                              |
+| `DateFilter`                            | dates                                  | `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `isNull`                              |
+| enum filters, e.g. `RarityFilter`       | enums like rarity, layout and set_type | `eq`, `ne`, `in`, `notIn`, `isNull`                                         |
+| list filters, e.g. `ColorListFilter`    | lists like colors, keywords and games  | `contains`, `overlaps`, `isEmpty`, `isNull`                                 |
+| object filters, e.g. `LegalitiesFilter` | objects like legalities and preview    | a filter for each field of the object, e.g. `commander: LegalityFilter`     |
 
-In general, there are no decent instructions on how to use these operations, but they are quite intuitive if you ever worked with SQL and/or Sequelize. Probably the best place is to go check out the API Reference of Sequelize Operations at https://sequelize.org/docs/v7/querying/operators/
+- `like` patterns use `%` for any run of characters and `_` for any one character. `like` ignores case on SQLite but not on Postgres, `iLike` ignores case on both.
+- `ne` and `notIn` don't match rows where the column is null. Use `isNull` to filter by null.
+- On lists, `contains` matches lists that have every one of the values and `overlaps` lists that have at least one of them, in any order. `isEmpty: true` matches empty lists, e.g. colorless cards.
+- Combine filters with `and`, `or` and `not`.
+- On cards, `rulings` and `prices` filter by the card's rulings and current prices. A card matches when one of its rulings matches, and it still comes with all of its rulings, not only the matching ones.
+- On cards, filters on the fields that cards share with their faces, such as `name`, `oracle_text`, `power` and `colors`, also match the faces. See [Cards with several faces](#cards-with-several-faces).
+- Objects are filtered by their fields: `legalities: { commander: { eq: legal } }` matches cards that are legal in Commander. A field that an object doesn't have counts as null.
+
+### Sorting
+
+`cards` and `rulings` take an `order` argument: a list of `{ field, direction }`. `field` is a column from the enum `CardOrderField` or `RulingOrderField`, and `direction` is `ASC` (the default) or `DESC`. Rows are sorted by the first entry, rows that tie by the next one and so on. Without `order`, cards are sorted by name. Cards that tie on every entry are sorted by id, so each card stays on one page.
 
 ### Querying cards
 
@@ -183,7 +185,7 @@ Name is exactly 'Counterspell'
 
 ```
 query {
-  cards(limit: 100, page: 1, where: { name: "Counterspell" }) {
+  cards(limit: 100, page: 1, where: { name: { eq: "Counterspell" } }) {
     page_info {
       limit
       page
@@ -198,7 +200,7 @@ query {
 }
 ```
 
-Name is contains the word 'Counter'
+Name contains the word 'Counter'
 
 ```
 query {
@@ -215,19 +217,16 @@ query {
     }
   }
 }
-
 ```
 
-Has either toughness of "0" OR power of "0"
+Has either toughness "0" OR power "0"
 
 ```
 query {
   cards(
     limit: 100
     page: 1
-    where: {
-      or: [{ toughness: "0" }, { power: "0" }]
-    }
+    where: { or: [{ toughness: { eq: "0" } }, { power: { eq: "0" } }] }
   ) {
     page_info {
       limit
@@ -243,10 +242,9 @@ query {
     }
   }
 }
-
 ```
 
-More complex, combining AND and OR: Has textless: true AND either toughness: "0" OR power: "0"
+More complex, combining AND and OR: is not textless AND has either toughness "1" OR power "1". Fields side by side must all match, so this needs no `and`:
 
 ```
 query {
@@ -254,7 +252,8 @@ query {
     limit: 100
     page: 1
     where: {
-      and: [{ or: [{ toughness: "1" }, { power: "1" }], textless: false }]
+      or: [{ toughness: { eq: "1" } }, { power: { eq: "1" } }]
+      textless: { eq: false }
     }
   ) {
     page_info {
@@ -272,14 +271,9 @@ query {
     }
   }
 }
-
 ```
 
-#### Querying by attributes of card_faces, rules and prices of Cards
-
-To query by attributes of card*faces and rules, use the similar kind of queries as above, but use the attribute name card*faces*<some*card*face_attribute>, rulings*<some*rule_attribute> and prices_eur*<some_price_name>
-
-Has a card_face that has either tougness: "0" or power: "0" (note, that the result only contains cards that HAVE card_faces):
+Mythic rares released since 2024, the highest mana value first and then by name
 
 ```
 query {
@@ -287,7 +281,66 @@ query {
     limit: 100
     page: 1
     where: {
-      or: [{ card_faces_toughness: "0" }, { card_faces_power: "0" }]
+      rarity: { eq: mythic }
+      released_at: { gte: "2024-01-01T00:00:00Z" }
+    }
+    order: [{ field: cmc, direction: DESC }, { field: name }]
+  ) {
+    rows {
+      name
+      cmc
+      released_at
+    }
+  }
+}
+```
+
+#### Cards with several faces
+
+Cards with several faces, such as transform and adventure cards, keep most of their game text on their faces. So a filter on a field that cards and faces both have matches when the card or one of its faces matches. For example, `name: { eq: "Insectile Aberration" }` finds Delver of Secrets by its back face. These fields are `name`, `printed_name`, `flavor_name`, `mana_cost`, `cmc`, `colors`, `color_indicator`, `type_line`, `printed_type_line`, `oracle_text`, `printed_text`, `flavor_text`, `power`, `toughness`, `loyalty`, `defense`, `artist`, `illustration_id`, `watermark` and `oracle_id`.
+
+- Fields in the same filter object must match on the same part: the card or one face. `{ power: { eq: "2" }, toughness: { eq: "2" } }` finds 2/2s.
+- In `and`, each filter is checked on its own, so different faces can match them: `and: [{ type_line: { iLike: "%Instant%" } }, { oracle_text: { iLike: "%flying%" } }]` finds Brazen Borrower, whose creature face has flying and whose adventure is an instant.
+- `isNull: true` matches when no part has a value, and `not` when no part matches.
+- To find only cards with faces, also filter by `layout`, e.g. `layout: { in: [transform, modal_dfc] }`.
+
+Has a face that is a 2/2 creature with flying:
+
+```
+query {
+  cards(
+    limit: 100
+    where: {
+      power: { eq: "2" }
+      toughness: { eq: "2" }
+      oracle_text: { iLike: "%flying%" }
+    }
+  ) {
+    page_info {
+      total_rows
+    }
+    rows {
+      name
+      card_faces {
+        name
+        power
+        toughness
+      }
+    }
+  }
+}
+```
+
+A transform card with a face that has either toughness "0" or power "0":
+
+```
+query {
+  cards(
+    limit: 100
+    page: 1
+    where: {
+      layout: { eq: transform }
+      or: [{ toughness: { eq: "0" } }, { power: { eq: "0" } }]
     }
   ) {
     page_info {
@@ -307,17 +360,18 @@ query {
     }
   }
 }
-
 ```
 
-Has a ruling->comment that contains the string "colorless" (note, that the results contain only cards that HAVE rulings):
+#### Querying by the rulings and prices of Cards
+
+Has a ruling whose comment contains the word "colorless", in any case (only cards that have rulings can match):
 
 ```
 query {
   cards(
     limit: 100
     page: 1
-    where: { rulings_comment: { like: "%colorless%" } }
+    where: { rulings: { comment: { iLike: "%colorless%" } } }
   ) {
     page_info {
       limit
@@ -334,14 +388,13 @@ query {
     }
   }
 }
-
 ```
 
-Cards with the (current) 'eur' price higher than 100
+The current 'eur' price is 100 or more
 
 ```
 query {
-  cards(limit: 100, page: 1, where: { prices_eur: { gte: "100" } }) {
+  cards(limit: 100, page: 1, where: { prices: { eur: { gte: 100 } } }) {
     page_info {
       limit
       page
@@ -358,76 +411,120 @@ query {
     }
   }
 }
-
 ```
 
-#### Handling JSON(B) attributes
+#### Querying by colors and other lists
 
-Some attributes of the entities such as colors and color_identity (Arrays) are implemented as JSONB DataType in the database.
+List columns such as colors, color_identity and keywords are filtered with `contains`, `overlaps` and `isEmpty`. These work the same on SQLite and Postgres.
 
---In sqlite --
-You must query them as strings. This means that for example
+Is red or white (or both):
 
-- colors is a string like '["R","W"]'
+```
+query {
+  cards(limit: 100, page: 1, where: { colors: { overlaps: [R, W] } }) {
+    page_info {
+      total_rows
+    }
+    rows {
+      name
+      colors
+    }
+  }
+}
+```
 
-Example:
-
-Is either R or W card:
+Is mono-red: red, and none of the other colors
 
 ```
 query {
   cards(
     limit: 100
     page: 1
-    where: { or: [{colors: {like: "%R%"}}, {colors: {like: "%W%"}}] }
+    where: {
+      colors: { contains: [R] }
+      not: { colors: { overlaps: [W, U, B, G] } }
+    }
   ) {
     page_info {
-      limit
-      page
-      total_pages
       total_rows
     }
     rows {
-      colors
-      set_name
       name
-
+      colors
     }
   }
 }
-
-
 ```
 
---In Postgres--
-You must query them as doing queries from values of a JSON object. This means you must pass real JSON objects into the query. You must escape the "-signs
+Has both flying and haste:
 
-Example:
+```
+query {
+  cards(limit: 100, page: 1, where: { keywords: { contains: ["Flying", "Haste"] } }) {
+    page_info {
+      total_rows
+    }
+    rows {
+      name
+      keywords
+    }
+  }
+}
+```
 
-Is either R or W card:
+#### Querying by legalities
+
+`legalities` has a field per format, filtered with the values legal, not_legal, restricted and banned.
+
+Legal in Commander and in Pauper:
 
 ```
 query {
   cards(
     limit: 100
     page: 1
-    where: { or: [{colors: {contains: "\"R\""}}, {colors: {contains: "\"W\""}}] }
+    where: { legalities: { commander: { eq: legal }, pauper: { eq: legal } } }
   ) {
     page_info {
-      limit
-      page
-      total_pages
       total_rows
     }
     rows {
-      colors
-      set_name
       name
-
+      legalities {
+        commander
+        pauper
+      }
     }
   }
 }
+```
 
+Banned or restricted in Vintage or Legacy:
+
+```
+query {
+  cards(
+    limit: 100
+    page: 1
+    where: {
+      or: [
+        { legalities: { vintage: { in: [banned, restricted] } } }
+        { legalities: { legacy: { in: [banned, restricted] } } }
+      ]
+    }
+  ) {
+    page_info {
+      total_rows
+    }
+    rows {
+      name
+      legalities {
+        vintage
+        legacy
+      }
+    }
+  }
+}
 ```
 
 ## License

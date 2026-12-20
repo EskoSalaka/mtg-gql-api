@@ -27,6 +27,6 @@ import { SymbologyModule } from '../symbology/symbology.module';
 })
 export class ServerUtilsModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(HTTPLoggerMiddleware).forRoutes('*');
+    consumer.apply(HTTPLoggerMiddleware).forRoutes('{*splat}');
   }
 }

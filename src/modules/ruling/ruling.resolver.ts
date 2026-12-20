@@ -1,16 +1,17 @@
-import { Args, Info, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { InjectModel } from '@nestjs/sequelize';
-const { fieldsList } = require('graphql-fields-list');
 import { Ruling } from '../ruling/models/ruling.model';
 import { RulingHeaderPage } from './types/rulings-page';
-import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { SelectedFields, type ModelField } from 'src/common/decorators/selected-fields.decorator';
 import type { PageInfo } from 'src/common/types/page-info.type';
 import { Card } from '../card/models/card.model';
 import { CardFace } from '../card/models/card-face.model';
 import { LatestPrice } from '../card/models/price.model';
 import _ from 'lodash';
-import { DefaultQueryArgs } from 'src/common/types/default-query-args.type';
-import { EntityNotFoundException } from 'src/common/exceptions/entity-not-found.exception';
+import { toOrder, toWhereOptions } from 'src/common/filters/find-options';
+import { RulingQueryArgs } from './types/ruling-query-args.type';
+import { EntityNotFoundError } from 'src/common/types/errors.type';
+import { RulingResult } from './types/ruling-result.type';
 
 @Resolver(() => Ruling)
 export class RulingResolver {
@@ -19,39 +20,40 @@ export class RulingResolver {
     private rulingModel: typeof Ruling,
   ) {}
 
-  @Query(() => Ruling)
-  async ruling(@Args('id') id: string, @Info() context: ExecutionContextHost) {
-    const rulingAttributes = fieldsList(context, {
-      skip: ['cards'],
-    });
-
+  @Query(() => RulingResult)
+  async ruling(
+    @Args('id') id: string,
+    @SelectedFields(Ruling) rulingFields: ModelField<Ruling>[],
+  ): Promise<typeof RulingResult> {
     let ruling = await this.rulingModel.findByPk(id, {
-      attributes: rulingAttributes,
+      attributes: rulingFields,
     });
 
     if (!ruling) {
-      throw new EntityNotFoundException('Ruling', id);
+      return new EntityNotFoundError('Ruling', id);
     }
 
     return ruling;
   }
 
   @Query(() => RulingHeaderPage)
-  async rulings(@Args() query: DefaultQueryArgs, @Info() context: ExecutionContextHost) {
-    const rulingAttributes = fieldsList(context, {
-      path: 'rows',
-    });
+  async rulings(
+    @Args() query: RulingQueryArgs,
+    @SelectedFields(Ruling, 'rows') rulingFields: ModelField<Ruling>[],
+  ) {
+    const where = toWhereOptions(this.rulingModel, query.where);
 
-    let count = await this.rulingModel.count({
+    const count = await this.rulingModel.count({
       distinct: true,
-      where: query.where,
+      where,
     });
 
-    let rows = await this.rulingModel.findAll({
+    const rows = await this.rulingModel.findAll({
       limit: query.limit,
       offset: query.limit * (query.page - 1),
-      where: query.where,
-      attributes: rulingAttributes,
+      where,
+      order: toOrder(query.order),
+      attributes: rulingFields,
     });
 
     let total_pages = Math.ceil(count / query.limit);
@@ -69,29 +71,28 @@ export class RulingResolver {
     };
   }
 
-  @ResolveField(() => Card)
-  async cards(@Parent() parent: Ruling, @Info() context: ExecutionContextHost) {
-    let cardAttributes = fieldsList(context, {
-      skip: ['card_faces', 'rulings', 'prices'],
-    });
-    let cardFaceAttributes = fieldsList(context, { path: 'card_faces' });
-    let rulingSubAttributes = fieldsList(context, { path: 'rulings' });
-
+  @ResolveField(() => [Card])
+  async cards(
+    @Parent() parent: Ruling,
+    @SelectedFields(Card) cardFields: ModelField<Card>[],
+    @SelectedFields(CardFace, 'card_faces') cardFaceFields: ModelField<CardFace>[],
+    @SelectedFields(Ruling, 'rulings') rulingSubFields: ModelField<Ruling>[],
+  ) {
     let ruling = await this.rulingModel.findByPk(parent.id, {
       include: [
         {
           model: Card,
-          attributes: cardAttributes,
+          attributes: cardFields,
           include: [
             {
               model: CardFace,
-              attributes: cardFaceAttributes,
+              attributes: cardFaceFields,
               duplicating: false,
             },
             {
               model: Ruling,
               as: 'rulings',
-              attributes: rulingSubAttributes,
+              attributes: rulingSubFields,
               duplicating: false,
             },
             {
@@ -104,6 +105,6 @@ export class RulingResolver {
       ],
     });
 
-    return ruling.cards;
+    return ruling?.cards ?? [];
   }
 }

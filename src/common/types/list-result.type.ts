@@ -1,7 +1,7 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { Type } from '@nestjs/common';
 
-export function ListResult<T>(ItemType: Type<T>): any {
+export function ListResult<T>(ItemType: Type<T>) {
   @ObjectType({ isAbstract: true })
   abstract class ListResult {
     @Field(() => [ItemType])

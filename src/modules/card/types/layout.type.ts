@@ -25,6 +25,8 @@ enum Layout {
   host = 'host',
   art_series = 'art_series',
   reversible_card = 'reversible_card',
+  prepare = 'prepare',
+  front_card = 'front_card',
 }
 
 registerEnumType(Layout, {
@@ -62,6 +64,10 @@ registerEnumType(Layout, {
     host: { description: 'Host-type cards' },
     art_series: { description: 'Art Series collectable double-faced cards' },
     reversible_card: { description: 'A Magic card with two sides that are unrelated' },
+    prepare: {
+      description: 'Two-part cards with a prepare spell (e.g. Adventurous Eater // Have a Bite)',
+    },
+    front_card: { description: 'Jumpstart front cards' },
   },
 });
 

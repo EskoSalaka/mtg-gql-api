@@ -26,6 +26,9 @@ enum FrameEffect {
   upsidedowndfc = 'upsidedowndfc',
   spree = 'spree',
   fullart = 'fullart',
+  enchantment = 'enchantment',
+  translucent = 'translucent',
+  surgefoil = 'surgefoil',
 }
 
 registerEnumType(FrameEffect, {
@@ -60,6 +63,9 @@ registerEnumType(FrameEffect, {
     upsidedowndfc: { description: 'The cards have the Upside Down transforming marks' },
     spree: { description: 'The cards have Spree asterisks' },
     fullart: { description: 'The cards have a full-art frame' },
+    enchantment: { description: 'The cards have an enchantment frame' },
+    translucent: { description: 'The cards have a translucent frame' },
+    surgefoil: { description: 'The cards have a surge foil treatment' },
   },
 });
 

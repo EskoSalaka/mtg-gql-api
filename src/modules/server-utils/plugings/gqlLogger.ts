@@ -1,4 +1,9 @@
-import type { ApolloServerPlugin } from '@apollo/server';
+import type {
+  ApolloServerPlugin,
+  BaseContext,
+  GraphQLRequestContext,
+  GraphQLRequestContextWillSendResponse,
+} from '@apollo/server';
 import { Plugin } from '@nestjs/apollo';
 import { Logger } from '@nestjs/common';
 
@@ -6,7 +11,7 @@ import { Logger } from '@nestjs/common';
 export class GQLReqLoggingPlugin implements ApolloServerPlugin {
   private logger = new Logger('REQ');
 
-  async requestDidStart(requestContext) {
+  async requestDidStart(requestContext: GraphQLRequestContext<BaseContext>) {
     let logger = this.logger;
 
     if (requestContext.request.operationName !== 'IntrospectionQuery') {
@@ -20,7 +25,7 @@ export class GQLReqLoggingPlugin implements ApolloServerPlugin {
     }
 
     return {
-      async willSendResponse(requestContext) {
+      async willSendResponse(requestContext: GraphQLRequestContextWillSendResponse<BaseContext>) {
         if (requestContext.request.operationName !== 'IntrospectionQuery') {
           if (!requestContext.errors) {
             logger.debug('GQL req finished successfully');

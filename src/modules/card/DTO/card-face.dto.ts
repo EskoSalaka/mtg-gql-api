@@ -46,6 +46,11 @@ export class CardFaceDTO {
   @Expose()
   @IsOptional()
   @IsString()
+  flavor_name: string | null = null;
+
+  @Expose()
+  @IsOptional()
+  @IsString()
   flavor_text: string | null = null;
 
   @Expose()

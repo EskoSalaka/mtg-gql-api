@@ -12,6 +12,7 @@ import { utilities as nestWinstonModuleUtilities, WinstonModule } from 'nest-win
 import * as winston from 'winston';
 import { APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import type { Dialect } from 'sequelize';
 import { EnvironmentVariables, logLevels, validateEnvironment } from './environment.config';
 import { Ruling } from './modules/ruling/models/ruling.model';
 import { CardModule } from './modules/card/card.module';
@@ -83,7 +84,7 @@ const depthLimit = require('graphql-depth-limit');
       imports: [],
       useFactory: (config: ConfigService<EnvironmentVariables>) => {
         let logger = new Logger('Sequelize');
-        let dialect;
+        let dialect: Dialect;
         let dialectModule;
 
         if (config.get('DB_URI').includes('sqlite')) {
@@ -117,7 +118,7 @@ const depthLimit = require('graphql-depth-limit');
       imports: [],
       useFactory: async (config: ConfigService<EnvironmentVariables>) => ({
         autoSchemaFile: path.join(process.cwd(), 'src/schema.gql'),
-        playground: config.get('APOLLO_PLAYGROUND'),
+        graphiql: config.get('APOLLO_PLAYGROUND'),
         validationRules: [depthLimit(config.get('APOLLO_DEPTH_LIMIT'))],
       }),
       inject: [ConfigService],

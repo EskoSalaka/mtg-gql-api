@@ -20,5 +20,65 @@ services:
       - LOG_MAX_FILES=10
       - DB_URI=sqlite:///var/lib/mtg-gql-api/database.sqlite
       - DB_SYNCHRONIZE=true
-      
+
+  # A local Postgres server, e.g. for testing against Postgres:
+  #   docker compose up -d postgres
+  # The API on this machine then connects with DB_URI=postgres://mtg:mtg@localhost:5432/mtg
+  postgres:
+    image: postgres:18-alpine
+    profiles: [postgres] # Started only on request, not by a plain `docker compose up`
+
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432" # Reachable from this machine only
+
+    volumes:
+      - postgres-data:/var/lib/postgresql # Persist the database
+
+    environment:
+      - POSTGRES_USER=mtg
+      - POSTGRES_PASSWORD=mtg
+      - POSTGRES_DB=mtg
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mtg -d mtg"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Creates the tables in the Postgres database and fills them with Scryfall data:
+  #   docker compose run --rm postgres-seed
+  # Reads the newest files of each kind in ./data/scryfall (default-cards-*, sets-*, rulings-*,
+  # symbology-*) and downloads any kind that is missing from Scryfall.
+  postgres-seed:
+    build: .
+    profiles: [postgres]
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    volumes:
+      - ./data/scryfall:/data/scryfall:ro
+
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=info
+      - LOG_TRANSPORTS=console
+      - DB_URI=postgres://mtg:mtg@postgres:5432/mtg
+
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        files=""
+        for kind in cards:default-cards sets:sets rulings:rulings symbology:symbology; do
+          file=$$(ls /data/scryfall/$${kind#*:}-* 2>/dev/null | tail -n 1)
+          if [ -n "$$file" ]; then files="$$files --$${kind%%:*} $$file"; fi
+        done
+        node dist/scripts/init-db.js
+        node dist/scripts/update-db.js $$files
+
+volumes:
+  postgres-data:
 

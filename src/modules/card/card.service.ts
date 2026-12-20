@@ -1,14 +1,25 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
-import { DefaultQueryArgs, type WhereQueryArgs } from 'src/common/types/default-query-args.type';
+import type { Includeable, Order } from 'sequelize';
+import { filterIncludes, toOrder, toWhereOptions } from 'src/common/filters/find-options';
+import type { WhereInput } from 'src/common/filters/model-where-input.type';
 import { CardFace } from './models/card-face.model';
 import { Ruling } from '../ruling/models/ruling.model';
 import { LatestPrice } from './models/price.model';
-import { replaceKeysDeep } from './utils';
 import { Card } from './models/card.model';
+import type { CardQueryArgs, CardWhereArgs } from './types/card-query-args.type';
 import { Sequelize } from 'sequelize-typescript';
-import { EntityNotFoundException } from 'src/common/exceptions/entity-not-found.exception';
-import { RandomCardGenerationException } from './exceptions/random-card-generation.exception';
+import { EntityNotFoundError } from 'src/common/types/errors.type';
+import { RandomCardGenerationError } from './types/random-card-generation-error.type';
+import type { ModelField } from 'src/common/decorators/selected-fields.decorator';
+
+/** The fields a card query selects from the card and each of its included models. */
+export interface CardQueryFields {
+  cardFields: ModelField<Card>[];
+  cardFaceFields: ModelField<CardFace>[];
+  rulingFields: ModelField<Ruling>[];
+  priceFields: ModelField<LatestPrice>[];
+}
 
 @Injectable()
 export class CardService {
@@ -20,204 +31,148 @@ export class CardService {
     private readonly sequelize: Sequelize,
   ) {}
 
-  async findone(
-    id: string,
-    fields: {
-      cardAttributes: string[];
-      cardFaceAttributes: string[];
-      rulingAttributes: string[];
-      priceAttributes: string[];
-    },
-  ) {
-    let card = await this.cardModel.findByPk(id, {
-      attributes: fields.cardAttributes,
-      include: [
-        {
-          model: CardFace,
-          attributes: fields.cardFaceAttributes,
-          duplicating: false,
-        },
-        {
-          model: Ruling,
-          attributes: fields.rulingAttributes,
-          duplicating: false,
-        },
-        {
-          model: LatestPrice,
-          as: 'prices',
-          attributes: fields.priceAttributes,
-          duplicating: false,
-        },
-      ],
+  async findone(id: string, fields: CardQueryFields): Promise<Card | EntityNotFoundError> {
+    const card = await this.cardModel.findByPk(id, {
+      attributes: fields.cardFields,
+      include: this.relationIncludes(fields),
     });
 
     if (!card) {
-      throw new EntityNotFoundException('Card', id);
+      return new EntityNotFoundError('Card', id);
     }
 
     return card;
   }
 
-  async findAll(
-    query: DefaultQueryArgs,
-    fields: {
-      cardAttributes: string[];
-      cardFaceAttributes: string[];
-      rulingAttributes: string[];
-      priceAttributes: string[];
-    },
-  ) {
-    let topLevelWhere = this._toTopLevelAttributes(query.where);
-
-    let rows = await this.cardModel.findAll({
-      limit: query.limit,
-      offset: query.limit * (query.page - 1),
-      attributes: fields.cardAttributes,
-      where: topLevelWhere as any,
-      order: query.order ? query.order : [['name', 'ASC']],
-      include: [
-        {
-          model: CardFace,
-          attributes: fields.cardFaceAttributes,
-          duplicating: false,
-        },
-        {
-          model: Ruling,
-          attributes: fields.rulingAttributes,
-          duplicating: false,
-        },
-        {
-          model: LatestPrice,
-          as: 'prices',
-          attributes: fields.priceAttributes,
-          duplicating: false,
-        },
-      ],
-    });
-
-    return rows;
+  async findAll(query: CardQueryArgs, fields: CardQueryFields) {
+    return this.findCards(
+      {
+        where: query.where,
+        // Ends with the id, so cards that tie on the other keys keep their places across pages
+        order: [...(toOrder(query.order) ?? [['name', 'ASC']]), ['id', 'ASC']],
+        limit: query.limit,
+        offset: query.limit * (query.page - 1),
+      },
+      fields,
+    );
   }
 
-  async findAndCountAll(
-    query: DefaultQueryArgs,
-    fields: {
-      cardAttributes: string[];
-      cardFaceAttributes: string[];
-      rulingAttributes: string[];
-      priceAttributes: string[];
-    },
-  ) {
-    let count = await this.countAll(query.where);
-    let rows = await this.findAll(query, fields);
+  async findAndCountAll(query: CardQueryArgs, fields: CardQueryFields) {
+    const count = await this.countAll(query.where);
+    const rows = await this.findAll(query, fields);
 
     return { count, rows };
   }
 
-  async countAll(where: DefaultQueryArgs['where']) {
-    let topLevelWhere = this._toTopLevelAttributes(where);
-
-    let count = await this.cardModel.count({
-      distinct: true,
-      where: topLevelWhere as any,
-      include: [
-        CardFace,
-        Ruling,
-        {
-          model: LatestPrice,
-          as: 'prices',
-          duplicating: false,
-        },
-      ],
+  async countAll(where: WhereInput | null | undefined) {
+    const joins = filterIncludes(this.cardModel, where);
+    const count = await this.cardModel.count({
+      distinct: joins.length > 0, // only joined relations give a card more than one row
+      where: toWhereOptions(this.cardModel, where),
+      include: joins,
     });
 
     return count;
   }
 
   async findOneRandom(
-    query: WhereQueryArgs,
-    fields: {
-      cardAttributes: string[];
-      cardFaceAttributes: string[];
-      rulingAttributes: string[];
-      priceAttributes: string[];
-    },
-  ) {
-    let result = await this.findAll(
-      { limit: 1, where: query.where, order: this.sequelize.random(), page: 1 },
+    query: CardWhereArgs,
+    fields: CardQueryFields,
+  ): Promise<Card | RandomCardGenerationError> {
+    const [card] = await this.findCards(
+      { where: query.where, order: this.sequelize.random(), limit: 1 },
       fields,
     );
 
-    if (result.length === 0) {
+    if (!card) {
       this.logger.error('Failed to generate random card');
-      throw new RandomCardGenerationException();
+      return new RandomCardGenerationError();
     }
 
-    return result[0];
+    return card;
   }
 
   async findManyRandom(
     count: number,
     allow_duplicates: boolean,
-    query: WhereQueryArgs,
-    fields: {
-      cardAttributes: string[];
-      cardFaceAttributes: string[];
-      rulingAttributes: string[];
-      priceAttributes: string[];
-    },
-  ) {
-    let results;
+    query: CardWhereArgs,
+    fields: CardQueryFields,
+  ): Promise<Card[] | RandomCardGenerationError> {
+    let results: Array<Card | RandomCardGenerationError>;
 
     if (allow_duplicates) {
       results = await Promise.all(
         Array.from({ length: count }).map(async () => {
-          let result = await this.findOneRandom(query, fields);
+          const result = await this.findOneRandom(query, fields);
 
           return result;
         }),
       );
     } else {
-      results = await this.findAll(
-        { limit: count, where: query.where, order: this.sequelize.random(), page: 1 },
+      results = await this.findCards(
+        { where: query.where, order: this.sequelize.random(), limit: count },
         fields,
       );
     }
 
-    if (results.length < count) {
+    // With duplicates allowed, each pick can fail on its own
+    const cards = results.filter((result): result is Card => result instanceof Card);
+
+    if (cards.length < count) {
       this.logger.error('Failed to generate random cards');
-      throw new RandomCardGenerationException();
+      return new RandomCardGenerationError();
     }
 
-    return results;
+    return cards;
   }
 
-  _toTopLevelAttributes(where: WhereQueryArgs['where']) {
-    let topLevelCardAttrMap = Object.keys(Card.getAttributes()).reduce((acc, key) => {
-      acc[key] = `$Card.${key}$`;
-      return acc;
-    }, {});
-    let topLevelCardFaceAttrMap = Object.keys(CardFace.getAttributes()).reduce((acc, key) => {
-      acc['card_faces_' + key] = `$card_faces.${key}$`;
-      return acc;
-    }, {});
-    let topLevelRulingAttrMap = Object.keys(Ruling.getAttributes()).reduce((acc, key) => {
-      acc['rulings_' + key] = `$rulings.${key}$`;
-      return acc;
-    }, {});
-    let topLevelPriceAttrMap = Object.keys(LatestPrice.getAttributes()).reduce((acc, key) => {
-      acc['prices_' + key] = `$prices.${key}$`;
-      return acc;
-    }, {});
+  /**
+   * The cards that match `where`, in `order`, skipping `offset` and at most `limit` of them, with
+   * the selected fields of their faces, rulings and prices.
+   *
+   * Takes two queries. Joined rulings and faces give a card one row each, so a single query would
+   * limit rows and not cards. The first finds the ids of the cards, joining only the relations that
+   * the filter needs and grouping their rows by card; the second loads those cards with all of
+   * their faces, rulings and prices.
+   */
+  private async findCards(
+    options: { where: WhereInput | null | undefined; order: Order; limit: number; offset?: number },
+    fields: CardQueryFields,
+  ): Promise<Card[]> {
+    const joins = filterIncludes(this.cardModel, options.where);
+    const matches = await this.cardModel.findAll({
+      attributes: ['id'],
+      where: toWhereOptions(this.cardModel, options.where),
+      include: joins,
+      group: joins.length > 0 ? [`${this.cardModel.name}.id`] : undefined,
+      order: options.order,
+      limit: options.limit,
+      offset: options.offset,
+      subQuery: false,
+      raw: true,
+    });
 
-    let mergedAttrmaps = {
-      ...topLevelCardAttrMap,
-      ...topLevelCardFaceAttrMap,
-      ...topLevelRulingAttrMap,
-      ...topLevelPriceAttrMap,
-    };
+    if (matches.length === 0) {
+      return [];
+    }
 
-    let mappedWhere = replaceKeysDeep(where, mergedAttrmaps);
+    const ids = matches.map((match) => match.id);
+    const cards = await this.cardModel.findAll({
+      attributes: fields.cardFields,
+      where: { id: ids },
+      include: this.relationIncludes(fields),
+    });
+    const cardsById = new Map(cards.map((card) => [card.id, card]));
 
-    return mappedWhere;
+    return ids.map((id) => cardsById.get(id)).filter((card): card is Card => card !== undefined);
+  }
+
+  /** Includes for the faces, rulings and prices of cards, with their selected fields. */
+  private relationIncludes(fields: CardQueryFields): Includeable[] {
+    return [
+      { model: CardFace, attributes: fields.cardFaceFields },
+      { model: Ruling, attributes: fields.rulingFields },
+      { model: LatestPrice, as: 'prices', attributes: fields.priceFields },
+    ];
   }
 }
