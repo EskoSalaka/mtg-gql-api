@@ -42,7 +42,6 @@
     "graphql-depth-limit": "^1.1.0",
     "graphql-fields-list": "^2.3.0",
     "graphql-scalars": "^2.0.1",
-    "graphql-sequelize": "^9.5.1",
     "lodash": "^4.18.1",
     "nest-winston": "^2.0.0",
     "pg": "^8.23.1",
