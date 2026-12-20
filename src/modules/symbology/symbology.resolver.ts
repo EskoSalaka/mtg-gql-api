@@ -1,7 +1,6 @@
-import { Args, Info, Query, Resolver } from '@nestjs/graphql';
+import { Args, Query, Resolver } from '@nestjs/graphql';
 import { InjectModel } from '@nestjs/sequelize';
-const { fieldsList } = require('graphql-fields-list');
-import type { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { SelectedFields, type ModelField } from 'src/common/decorators/selected-fields.decorator';
 import { WhereQueryArgs } from 'src/common/types/default-query-args.type';
 import { Symbology } from './models/symbology.model';
 import { SymbologyList } from './types/symbology-list.type';
@@ -15,9 +14,10 @@ export class SymbologyResolver {
   ) {}
 
   @Query(() => SymbologyList)
-  async symbology(@Args() query: WhereQueryArgs, @Info() context: ExecutionContextHost) {
-    let selectedFields = fieldsList(context, { path: 'rows' });
-
+  async symbology(
+    @Args() query: WhereQueryArgs,
+    @SelectedFields(Symbology, 'rows') symbologyFields: ModelField<Symbology>[],
+  ) {
     let topLevelSymbologyAttrMap = Object.keys(Symbology.getAttributes()).reduce((acc, key) => {
       acc[key] = `$Symbology.${key}$`;
       return acc;
@@ -27,7 +27,7 @@ export class SymbologyResolver {
 
     let rows = await this.symbologyModel.findAll({
       where: mappedWhere as any,
-      attributes: selectedFields,
+      attributes: symbologyFields,
     });
 
     return { rows, total_rows: rows.length };

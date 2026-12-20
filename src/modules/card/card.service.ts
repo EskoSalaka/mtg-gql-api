@@ -9,6 +9,15 @@ import { Card } from './models/card.model';
 import { Sequelize } from 'sequelize-typescript';
 import { EntityNotFoundException } from 'src/common/exceptions/entity-not-found.exception';
 import { RandomCardGenerationException } from './exceptions/random-card-generation.exception';
+import type { ModelField } from 'src/common/decorators/selected-fields.decorator';
+
+/** The fields a card query selects from the card and each of its included models. */
+export interface CardQueryFields {
+  cardFields: ModelField<Card>[];
+  cardFaceFields: ModelField<CardFace>[];
+  rulingFields: ModelField<Ruling>[];
+  priceFields: ModelField<LatestPrice>[];
+}
 
 @Injectable()
 export class CardService {
@@ -20,32 +29,24 @@ export class CardService {
     private readonly sequelize: Sequelize,
   ) {}
 
-  async findone(
-    id: string,
-    fields: {
-      cardAttributes: string[];
-      cardFaceAttributes: string[];
-      rulingAttributes: string[];
-      priceAttributes: string[];
-    },
-  ) {
+  async findone(id: string, fields: CardQueryFields) {
     let card = await this.cardModel.findByPk(id, {
-      attributes: fields.cardAttributes,
+      attributes: fields.cardFields,
       include: [
         {
           model: CardFace,
-          attributes: fields.cardFaceAttributes,
+          attributes: fields.cardFaceFields,
           duplicating: false,
         },
         {
           model: Ruling,
-          attributes: fields.rulingAttributes,
+          attributes: fields.rulingFields,
           duplicating: false,
         },
         {
           model: LatestPrice,
           as: 'prices',
-          attributes: fields.priceAttributes,
+          attributes: fields.priceFields,
           duplicating: false,
         },
       ],
@@ -58,38 +59,30 @@ export class CardService {
     return card;
   }
 
-  async findAll(
-    query: DefaultQueryArgs,
-    fields: {
-      cardAttributes: string[];
-      cardFaceAttributes: string[];
-      rulingAttributes: string[];
-      priceAttributes: string[];
-    },
-  ) {
+  async findAll(query: DefaultQueryArgs, fields: CardQueryFields) {
     let topLevelWhere = this._toTopLevelAttributes(query.where);
 
     let rows = await this.cardModel.findAll({
       limit: query.limit,
       offset: query.limit * (query.page - 1),
-      attributes: fields.cardAttributes,
+      attributes: fields.cardFields,
       where: topLevelWhere as any,
       order: query.order ? query.order : [['name', 'ASC']],
       include: [
         {
           model: CardFace,
-          attributes: fields.cardFaceAttributes,
+          attributes: fields.cardFaceFields,
           duplicating: false,
         },
         {
           model: Ruling,
-          attributes: fields.rulingAttributes,
+          attributes: fields.rulingFields,
           duplicating: false,
         },
         {
           model: LatestPrice,
           as: 'prices',
-          attributes: fields.priceAttributes,
+          attributes: fields.priceFields,
           duplicating: false,
         },
       ],
@@ -98,15 +91,7 @@ export class CardService {
     return rows;
   }
 
-  async findAndCountAll(
-    query: DefaultQueryArgs,
-    fields: {
-      cardAttributes: string[];
-      cardFaceAttributes: string[];
-      rulingAttributes: string[];
-      priceAttributes: string[];
-    },
-  ) {
+  async findAndCountAll(query: DefaultQueryArgs, fields: CardQueryFields) {
     let count = await this.countAll(query.where);
     let rows = await this.findAll(query, fields);
 
@@ -133,15 +118,7 @@ export class CardService {
     return count;
   }
 
-  async findOneRandom(
-    query: WhereQueryArgs,
-    fields: {
-      cardAttributes: string[];
-      cardFaceAttributes: string[];
-      rulingAttributes: string[];
-      priceAttributes: string[];
-    },
-  ) {
+  async findOneRandom(query: WhereQueryArgs, fields: CardQueryFields) {
     let result = await this.findAll(
       { limit: 1, where: query.where, order: this.sequelize.random(), page: 1 },
       fields,
@@ -159,12 +136,7 @@ export class CardService {
     count: number,
     allow_duplicates: boolean,
     query: WhereQueryArgs,
-    fields: {
-      cardAttributes: string[];
-      cardFaceAttributes: string[];
-      rulingAttributes: string[];
-      priceAttributes: string[];
-    },
+    fields: CardQueryFields,
   ) {
     let results;
 

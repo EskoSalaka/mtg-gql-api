@@ -1,9 +1,8 @@
-import { Args, Info, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { InjectModel } from '@nestjs/sequelize';
-const { fieldsList } = require('graphql-fields-list');
 import { Ruling } from '../ruling/models/ruling.model';
 import { RulingHeaderPage } from './types/rulings-page';
-import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { SelectedFields, type ModelField } from 'src/common/decorators/selected-fields.decorator';
 import type { PageInfo } from 'src/common/types/page-info.type';
 import { Card } from '../card/models/card.model';
 import { CardFace } from '../card/models/card-face.model';
@@ -20,13 +19,9 @@ export class RulingResolver {
   ) {}
 
   @Query(() => Ruling)
-  async ruling(@Args('id') id: string, @Info() context: ExecutionContextHost) {
-    const rulingAttributes = fieldsList(context, {
-      skip: ['cards'],
-    });
-
+  async ruling(@Args('id') id: string, @SelectedFields(Ruling) rulingFields: ModelField<Ruling>[]) {
     let ruling = await this.rulingModel.findByPk(id, {
-      attributes: rulingAttributes,
+      attributes: rulingFields,
     });
 
     if (!ruling) {
@@ -37,11 +32,10 @@ export class RulingResolver {
   }
 
   @Query(() => RulingHeaderPage)
-  async rulings(@Args() query: DefaultQueryArgs, @Info() context: ExecutionContextHost) {
-    const rulingAttributes = fieldsList(context, {
-      path: 'rows',
-    });
-
+  async rulings(
+    @Args() query: DefaultQueryArgs,
+    @SelectedFields(Ruling, 'rows') rulingFields: ModelField<Ruling>[],
+  ) {
     let count = await this.rulingModel.count({
       distinct: true,
       where: query.where,
@@ -51,7 +45,7 @@ export class RulingResolver {
       limit: query.limit,
       offset: query.limit * (query.page - 1),
       where: query.where,
-      attributes: rulingAttributes,
+      attributes: rulingFields,
     });
 
     let total_pages = Math.ceil(count / query.limit);
@@ -70,28 +64,27 @@ export class RulingResolver {
   }
 
   @ResolveField(() => Card)
-  async cards(@Parent() parent: Ruling, @Info() context: ExecutionContextHost) {
-    let cardAttributes = fieldsList(context, {
-      skip: ['card_faces', 'rulings', 'prices'],
-    });
-    let cardFaceAttributes = fieldsList(context, { path: 'card_faces' });
-    let rulingSubAttributes = fieldsList(context, { path: 'rulings' });
-
+  async cards(
+    @Parent() parent: Ruling,
+    @SelectedFields(Card) cardFields: ModelField<Card>[],
+    @SelectedFields(CardFace, 'card_faces') cardFaceFields: ModelField<CardFace>[],
+    @SelectedFields(Ruling, 'rulings') rulingSubFields: ModelField<Ruling>[],
+  ) {
     let ruling = await this.rulingModel.findByPk(parent.id, {
       include: [
         {
           model: Card,
-          attributes: cardAttributes,
+          attributes: cardFields,
           include: [
             {
               model: CardFace,
-              attributes: cardFaceAttributes,
+              attributes: cardFaceFields,
               duplicating: false,
             },
             {
               model: Ruling,
               as: 'rulings',
-              attributes: rulingSubAttributes,
+              attributes: rulingSubFields,
               duplicating: false,
             },
             {

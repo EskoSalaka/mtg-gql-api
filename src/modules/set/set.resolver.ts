@@ -1,7 +1,7 @@
-import { Args, Info, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { Set } from './models/set.model';
-const { fieldsList } = require('graphql-fields-list');
-import type { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { Card } from '../card/models/card.model';
+import { SelectedFields, type ModelField } from 'src/common/decorators/selected-fields.decorator';
 import { WhereQueryArgs } from 'src/common/types/default-query-args.type';
 import { SetHeaderList } from './types/set-header-list.type';
 import { CardList } from './types/card-list.type';
@@ -15,48 +15,45 @@ export class SetResolver {
   constructor(private setService: SetService) {}
 
   @Query(() => Set)
-  async set(@Args('id') id: string, @Info() context: ExecutionContextHost) {
-    let selectedFields = fieldsList(context, { skip: ['cards'] });
-
-    return this.setService.findOne(id, { setAttributes: selectedFields });
+  async set(@Args('id') id: string, @SelectedFields(Set) setFields: ModelField<Set>[]) {
+    return this.setService.findOne(id, { setFields });
   }
 
   @Query(() => SetHeaderList)
-  async sets(@Args() query: WhereQueryArgs, @Info() context: ExecutionContextHost) {
-    let selectedFields = fieldsList(context, { path: 'rows', skip: ['rows.cards', 'total_rows'] });
-
-    let rows = await this.setService.findAll(query, { setAttributes: selectedFields });
+  async sets(
+    @Args() query: WhereQueryArgs,
+    @SelectedFields(Set, 'rows') setFields: ModelField<Set>[],
+  ) {
+    let rows = await this.setService.findAll(query, { setFields });
 
     return { rows, total_rows: rows.length };
   }
 
   @ResolveField(() => CardList)
-  async cards(@Parent() parent: Set, @Info() context: ExecutionContextHost) {
-    let cardAttributes = fieldsList(context, {
-      path: 'rows',
-      skip: ['rows.card_faces', 'rows.rulings', 'rows.prices', 'total_rows'],
-    });
-    let cardFaceAttributes = fieldsList(context, { path: 'rows.card_faces' });
-    let rulingAttributes = fieldsList(context, { path: 'rows.rulings' });
-    let priceAttributes = fieldsList(context, { path: 'rows.prices' });
-
+  async cards(
+    @Parent() parent: Set,
+    @SelectedFields(Card, 'rows') cardFields: ModelField<Card>[],
+    @SelectedFields(CardFace, 'rows.card_faces') cardFaceFields: ModelField<CardFace>[],
+    @SelectedFields(Ruling, 'rows.rulings') rulingFields: ModelField<Ruling>[],
+    @SelectedFields(LatestPrice, 'rows.prices') priceFields: ModelField<LatestPrice>[],
+  ) {
     let cards = await parent.getCards({
-      attributes: cardAttributes,
+      attributes: cardFields,
       include: [
         {
           model: CardFace,
-          attributes: cardFaceAttributes,
+          attributes: cardFaceFields,
           duplicating: false,
         },
         {
           model: Ruling,
-          attributes: rulingAttributes,
+          attributes: rulingFields,
           duplicating: false,
         },
         {
           model: LatestPrice,
           as: 'prices',
-          attributes: priceAttributes,
+          attributes: priceFields,
           duplicating: false,
         },
       ],
