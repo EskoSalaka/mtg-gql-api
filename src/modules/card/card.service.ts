@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
-import type { Order, WhereOptions } from 'sequelize';
-import { toOrder, toWhereOptions } from 'src/common/filters/find-options';
+import type { Includeable, Order } from 'sequelize';
+import { filterIncludes, toOrder, toWhereOptions } from 'src/common/filters/find-options';
 import type { WhereInput } from 'src/common/filters/model-where-input.type';
 import { CardFace } from './models/card-face.model';
 import { Ruling } from '../ruling/models/ruling.model';
@@ -32,26 +32,9 @@ export class CardService {
   ) {}
 
   async findone(id: string, fields: CardQueryFields): Promise<Card | EntityNotFoundError> {
-    let card = await this.cardModel.findByPk(id, {
+    const card = await this.cardModel.findByPk(id, {
       attributes: fields.cardFields,
-      include: [
-        {
-          model: CardFace,
-          attributes: fields.cardFaceFields,
-          duplicating: false,
-        },
-        {
-          model: Ruling,
-          attributes: fields.rulingFields,
-          duplicating: false,
-        },
-        {
-          model: LatestPrice,
-          as: 'prices',
-          attributes: fields.priceFields,
-          duplicating: false,
-        },
-      ],
+      include: this.relationIncludes(fields),
     });
 
     if (!card) {
@@ -64,10 +47,11 @@ export class CardService {
   async findAll(query: CardQueryArgs, fields: CardQueryFields) {
     return this.findCards(
       {
+        where: query.where,
+        // Ends with the id, so cards that tie on the other keys keep their places across pages
+        order: [...(toOrder(query.order) ?? [['name', 'ASC']]), ['id', 'ASC']],
         limit: query.limit,
         offset: query.limit * (query.page - 1),
-        where: toWhereOptions(this.cardModel, query.where),
-        order: toOrder(query.order) ?? [['name', 'ASC']],
       },
       fields,
     );
@@ -84,15 +68,7 @@ export class CardService {
     const count = await this.cardModel.count({
       distinct: true,
       where: toWhereOptions(this.cardModel, where),
-      include: [
-        CardFace,
-        Ruling,
-        {
-          model: LatestPrice,
-          as: 'prices',
-          duplicating: false,
-        },
-      ],
+      include: filterIncludes(this.cardModel, where),
     });
 
     return count;
@@ -102,21 +78,17 @@ export class CardService {
     query: CardWhereArgs,
     fields: CardQueryFields,
   ): Promise<Card | RandomCardGenerationError> {
-    const result = await this.findCards(
-      {
-        limit: 1,
-        where: toWhereOptions(this.cardModel, query.where),
-        order: this.sequelize.random(),
-      },
+    const [card] = await this.findCards(
+      { where: query.where, order: this.sequelize.random(), limit: 1 },
       fields,
     );
 
-    if (result.length === 0) {
+    if (!card) {
       this.logger.error('Failed to generate random card');
       return new RandomCardGenerationError();
     }
 
-    return result[0];
+    return card;
   }
 
   async findManyRandom(
@@ -137,11 +109,7 @@ export class CardService {
       );
     } else {
       results = await this.findCards(
-        {
-          limit: count,
-          where: toWhereOptions(this.cardModel, query.where),
-          order: this.sequelize.random(),
-        },
+        { where: query.where, order: this.sequelize.random(), limit: count },
         fields,
       );
     }
@@ -158,36 +126,52 @@ export class CardService {
   }
 
   /**
-   * Cards with the selected fields of their faces, rulings and prices. Relation filters in `where`
-   * refer to these includes, which is why none of them may use a subquery.
+   * The cards that match `where`, in `order`, skipping `offset` and at most `limit` of them, with
+   * the selected fields of their faces, rulings and prices.
+   *
+   * Takes two queries. Joined rulings and faces give a card one row each, so a single query would
+   * limit rows and not cards. The first finds the ids of the cards, joining only the relations that
+   * the filter needs and grouping their rows by card; the second loads those cards with all of
+   * their faces, rulings and prices.
    */
   private async findCards(
-    options: { limit: number; offset?: number; where?: WhereOptions; order: Order },
+    options: { where: WhereInput | null | undefined; order: Order; limit: number; offset?: number },
     fields: CardQueryFields,
-  ) {
-    const rows = await this.cardModel.findAll({
-      ...options,
-      attributes: fields.cardFields,
-      include: [
-        {
-          model: CardFace,
-          attributes: fields.cardFaceFields,
-          duplicating: false,
-        },
-        {
-          model: Ruling,
-          attributes: fields.rulingFields,
-          duplicating: false,
-        },
-        {
-          model: LatestPrice,
-          as: 'prices',
-          attributes: fields.priceFields,
-          duplicating: false,
-        },
-      ],
+  ): Promise<Card[]> {
+    const joins = filterIncludes(this.cardModel, options.where);
+    const matches = await this.cardModel.findAll({
+      attributes: ['id'],
+      where: toWhereOptions(this.cardModel, options.where),
+      include: joins,
+      group: joins.length > 0 ? [`${this.cardModel.name}.id`] : undefined,
+      order: options.order,
+      limit: options.limit,
+      offset: options.offset,
+      subQuery: false,
+      raw: true,
     });
 
-    return rows;
+    if (matches.length === 0) {
+      return [];
+    }
+
+    const ids = matches.map((match) => match.id);
+    const cards = await this.cardModel.findAll({
+      attributes: fields.cardFields,
+      where: { id: ids },
+      include: this.relationIncludes(fields),
+    });
+    const cardsById = new Map(cards.map((card) => [card.id, card]));
+
+    return ids.map((id) => cardsById.get(id)).filter((card): card is Card => card !== undefined);
+  }
+
+  /** Includes for the faces, rulings and prices of cards, with their selected fields. */
+  private relationIncludes(fields: CardQueryFields): Includeable[] {
+    return [
+      { model: CardFace, attributes: fields.cardFaceFields },
+      { model: Ruling, attributes: fields.rulingFields },
+      { model: LatestPrice, as: 'prices', attributes: fields.priceFields },
+    ];
   }
 }

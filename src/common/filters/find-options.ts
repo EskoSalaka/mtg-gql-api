@@ -2,9 +2,11 @@ import {
   literal,
   Op,
   where as sqlWhere,
+  type Association,
+  type IncludeOptions,
   type Model,
   type ModelStatic,
-  type Order,
+  type OrderItem,
   type Sequelize,
   type WhereOperators,
   type WhereOptions,
@@ -121,7 +123,8 @@ function isDefined<T>(value: T | undefined): value is T {
 /**
  * Converts a filter built with `ModelWhereInput(model)` into a Sequelize `where` for a query on
  * `model`. Relation filters refer to the included models by their aliases (e.g. `card_faces`), so
- * the query must include every relation the filter uses, without a subquery (`duplicating: false`).
+ * the query must include every relation the filter uses, without a subquery: `filterIncludes`
+ * gives those includes.
  */
 export function toWhereOptions(
   model: ModelStatic<Model>,
@@ -130,8 +133,70 @@ export function toWhereOptions(
   return where ? convertWhere(where, { model, path: [] }) : undefined;
 }
 
+/** The relations that a filter uses, by alias, each with the relations it uses in turn. */
+type UsedRelations = Map<string, { association: Association; relations: UsedRelations }>;
+
+/**
+ * Includes that join the relations `where` filters on, at any depth of and/or/not, and select none
+ * of their columns, for a query on `model` that filters with `toWhereOptions(model, where)`. Each
+ * relation is joined once, however many times the filter uses it.
+ *
+ * A row of `model` comes once for every joined row of a relation it has, so a query with these
+ * includes and a `limit` should group by the primary key of `model`.
+ */
+export function filterIncludes(
+  model: ModelStatic<Model>,
+  where: WhereInput | null | undefined,
+): IncludeOptions[] {
+  const relations: UsedRelations = new Map();
+
+  if (where) {
+    collectRelations(where, model, relations);
+  }
+
+  return toIncludes(relations);
+}
+
+function collectRelations(where: WhereInput, model: ModelStatic<Model>, relations: UsedRelations) {
+  for (const [key, value] of Object.entries(where)) {
+    if (value == null) {
+      continue;
+    }
+
+    if (key === 'and' || key === 'or') {
+      for (const item of value as WhereInput[]) {
+        collectRelations(item, model, relations);
+      }
+    } else if (key === 'not') {
+      collectRelations(value as WhereInput, model, relations);
+    } else if (model.associations[key]) {
+      const association = model.associations[key];
+      let used = relations.get(key);
+
+      if (!used) {
+        used = { association, relations: new Map() };
+        relations.set(key, used);
+      }
+
+      collectRelations(value as WhereInput, association.target, used.relations);
+    }
+  }
+}
+
+function toIncludes(relations: UsedRelations): IncludeOptions[] {
+  return [...relations.values()].map(({ association, relations: nested }) => ({
+    association,
+    as: association.as, // sequelize-typescript can't infer it when the models are related twice
+    // Unscoped, as Sequelize would add the default-scope columns of the model to the query
+    model: association.target.unscoped(),
+    attributes: [],
+    duplicating: false,
+    include: toIncludes(nested),
+  }));
+}
+
 /** Converts the sort keys of a `ModelOrderInput` into a Sequelize `order`, or undefined if none. */
-export function toOrder(order: OrderInput[] | null | undefined): Order | undefined {
+export function toOrder(order: OrderInput[] | null | undefined): OrderItem[] | undefined {
   return order?.length ? order.map(({ field, direction }) => [field, direction]) : undefined;
 }
 

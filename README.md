@@ -91,6 +91,23 @@ all the required tables
 $ npm run update-db
 ```
 
+#### Postgres with Docker
+
+The docker-compose.yaml has a local Postgres server for development and testing. Start it and fill it with Scryfall data:
+
+```bash
+$ docker compose up -d postgres
+$ docker compose run --rm postgres-seed
+```
+
+The seed creates the tables and loads the newest files of each kind in `data/scryfall` (`default-cards-*`, `sets-*`, `rulings-*` and `symbology-*`, as .json or .jsonl, optionally gzipped). Any kind it doesn't find there is downloaded from Scryfall. Then point the app at the database:
+
+```
+DB_URI="postgres://mtg:mtg@localhost:5432/mtg"
+```
+
+The server only accepts connections from your own machine. To use another port than 5432, set `POSTGRES_PORT` when starting it and use the same port in `DB_URI`. The data is kept in the Docker volume `postgres-data` until you delete it with `docker compose --profile postgres down -v`.
+
 ### Running the app
 
 ```bash
@@ -152,12 +169,12 @@ Each field filters one column with the operators that suit its type. A row match
 - `ne` and `notIn` don't match rows where the column is null. Use `isNull` to filter by null.
 - On lists, `contains` matches lists that have every one of the values and `overlaps` lists that have at least one of them, in any order. `isEmpty: true` matches empty lists, e.g. colorless cards.
 - Combine filters with `and`, `or` and `not`.
-- On cards, `card_faces`, `rulings` and `prices` filter by the card's faces, rulings and current prices. A card matches when one of its faces or rulings matches.
+- On cards, `card_faces`, `rulings` and `prices` filter by the card's faces, rulings and current prices. A card matches when one of its faces or rulings matches, and it still comes with all of its faces and rulings, not only the matching ones.
 - Objects are filtered by their fields: `legalities: { commander: { eq: legal } }` matches cards that are legal in Commander. A field that an object doesn't have counts as null.
 
 ### Sorting
 
-`cards` and `rulings` take an `order` argument: a list of `{ field, direction }`. `field` is a column from the enum `CardOrderField` or `RulingOrderField`, and `direction` is `ASC` (the default) or `DESC`. Rows are sorted by the first entry, rows that tie by the next one and so on. Without `order`, cards are sorted by name.
+`cards` and `rulings` take an `order` argument: a list of `{ field, direction }`. `field` is a column from the enum `CardOrderField` or `RulingOrderField`, and `direction` is `ASC` (the default) or `DESC`. Rows are sorted by the first entry, rows that tie by the next one and so on. Without `order`, cards are sorted by name. Cards that tie on every entry are sorted by id, so each card stays on one page.
 
 ### Querying cards
 
