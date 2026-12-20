@@ -22,6 +22,7 @@ import {
   selectModelFields,
   type FieldSelection,
   type ModelColumnField,
+  type ModelColumnName,
   type TypeField,
 } from './model-fields';
 
@@ -44,7 +45,58 @@ export type ModelWhereInputOptions<M extends Model> = FieldSelection<M> & {
   name?: string; // prefix of the type name, `${name}WhereInput`; defaults to the model name
   description?: string;
   relations?: { [K in RelationKey<M>]?: () => Type<WhereInput> }; // filters on included models
+  /**
+   * Columns that the rows of a relation have too, e.g. the faces of a card. A filter on one of
+   * them matches when the row or one of its related rows matches; see `toWhereOptions`.
+   */
+  sharedFields?: { [K in RelationKey<M>]?: readonly ModelColumnName<M>[] };
 };
+
+// The shared fields of each model, by column, with the relation that shares each one
+const SHARED_FIELDS = new WeakMap<ModelStatic<Model>, ReadonlyMap<string, string>>();
+
+/** The columns of `model` that a relation shares, by column, with the relation's name. */
+export function getSharedFields(
+  model: ModelStatic<Model>,
+): ReadonlyMap<string, string> | undefined {
+  return SHARED_FIELDS.get(model);
+}
+
+/** Registers the shared fields of `model`, which have to be filterable columns of the input. */
+function registerSharedFields<M extends Model>(
+  model: ModelStatic<M>,
+  sharedFields: NonNullable<ModelWhereInputOptions<M>['sharedFields']>,
+  columns: ModelColumnField[],
+): ReadonlyMap<string, string> {
+  const fields = new Map<string, string>();
+
+  for (const [relation, names] of Object.entries(sharedFields) as [string, string[]][]) {
+    for (const name of names) {
+      const column = columns.find((candidate) => candidate.name === name);
+
+      if (!column || (JSON_DATA_TYPES.has(column.dataType) && !column.isArray)) {
+        throw new Error(`${model.name}.${name} is not a column that ${relation} can share`);
+      }
+
+      fields.set(name, relation);
+    }
+  }
+
+  // The converter finds them by model, so every filter on the model has to share the same ones
+  const registered = SHARED_FIELDS.get(model);
+
+  if (registered && !isSameMap(registered, fields)) {
+    throw new Error(`${model.name} already has a WhereInput with other shared fields`);
+  }
+
+  SHARED_FIELDS.set(model, fields);
+
+  return fields;
+}
+
+function isSameMap(a: ReadonlyMap<string, string>, b: ReadonlyMap<string, string>): boolean {
+  return a.size === b.size && [...a].every(([key, value]) => b.get(key) === value);
+}
 
 const SCALAR_FILTERS: Partial<Record<string, Type<FieldFilter>>> = {
   STRING: StringFilter,
@@ -132,7 +184,8 @@ function filterFor(field: ModelColumnField): Type<FieldFilter | ObjectFilter> | 
  * @example
  * export const CardWhereInput = ModelWhereInput(Card, {
  *   exclude: ['uri', 'scryfall_uri'],
- *   relations: { card_faces: () => CardFaceWhereInput },
+ *   relations: { rulings: () => RulingWhereInput },
+ *   sharedFields: { card_faces: ['name', 'oracle_text', 'power', 'toughness'] },
  * });
  */
 export function ModelWhereInput<M extends Model>(
@@ -145,6 +198,7 @@ export function ModelWhereInput<M extends Model>(
     (field) => filterFor(field) !== undefined,
     'filtered',
   );
+  const sharedFields = registerSharedFields(model, options.sharedFields ?? {}, columns);
 
   @InputType(`${options.name ?? model.name}WhereInput`, {
     description:
@@ -164,8 +218,14 @@ export function ModelWhereInput<M extends Model>(
 
   for (const column of columns) {
     const filter = filterFor(column);
+    const sharedWith = sharedFields.get(column.name);
+    const description = sharedWith
+      ? [column.description, `Matches when the ${model.name} or one of its ${sharedWith} matches.`]
+          .filter(Boolean)
+          .join(' ')
+      : column.description;
 
-    addField(column.name, () => filter, column.description);
+    addField(column.name, () => filter, description);
   }
 
   const relations = Object.entries(options.relations ?? {}) as [

@@ -3,6 +3,7 @@ import {
   Op,
   where as sqlWhere,
   type Association,
+  type HasMany,
   type IncludeOptions,
   type Model,
   type ModelStatic,
@@ -21,7 +22,7 @@ import {
   type ModelColumnField,
 } from './model-fields';
 import type { OrderInput } from './model-order-input.type';
-import type { WhereInput } from './model-where-input.type';
+import { getSharedFields, type WhereInput } from './model-where-input.type';
 
 const COMPARISONS: Partial<Record<FilterOperator, symbol>> = {
   eq: Op.eq,
@@ -45,7 +46,35 @@ const SQLITE_COMPARISONS: Partial<Record<FilterOperator, symbol>> = {
   notILike: Op.notLike,
 };
 
-const MATCH_NONE = literal('1 = 0');
+// The same comparisons as SQL, for conditions written as literal SQL
+const SQL_COMPARISONS: Partial<Record<FilterOperator, string>> = {
+  eq: '=',
+  ne: '<>',
+  gt: '>',
+  gte: '>=',
+  lt: '<',
+  lte: '<=',
+  like: 'LIKE',
+  notLike: 'NOT LIKE',
+  iLike: 'ILIKE',
+  notILike: 'NOT ILIKE',
+};
+
+const SQLITE_SQL_COMPARISONS: Partial<Record<FilterOperator, string>> = {
+  ...SQL_COMPARISONS,
+  iLike: 'LIKE',
+  notILike: 'NOT LIKE',
+};
+
+const MATCH_NONE_SQL = '1 = 0';
+const MATCH_NONE = literal(MATCH_NONE_SQL);
+
+/** SQL that is true when `key` is one of the values that `subquery` selects. */
+const IN_SUBQUERY_SQL: Partial<Record<string, (key: string, subquery: string) => string>> = {
+  sqlite: (key, subquery) => `${key} IN (${subquery})`,
+  // ARRAY() runs the subquery once, and = ANY() can then use an index even next to an OR
+  postgres: (key, subquery) => `${key} = ANY(ARRAY(${subquery}))`,
+};
 
 type ListItem = string | number;
 
@@ -122,7 +151,7 @@ function isDefined<T>(value: T | undefined): value is T {
 
 /**
  * Converts a filter built with `ModelWhereInput(model)` into a Sequelize `where` for a query on
- * `model`. Relation filters refer to the included models by their aliases (e.g. `card_faces`), so
+ * `model`. Relation filters refer to the included models by their aliases (e.g. `rulings`), so
  * the query must include every relation the filter uses, without a subquery: `filterIncludes`
  * gives those includes.
  */
@@ -203,13 +232,22 @@ export function toOrder(order: OrderInput[] | null | undefined): OrderItem[] | u
 /** The conditions of `where`, or undefined if it has none and so matches every row. */
 function convertWhere(where: WhereInput, scope: Scope): WhereOptions | undefined {
   const conditions: WhereOptions[] = [];
+  const sharedFields = getSharedFields(scope.model);
+  const sharedFilters = new Map<string, [string, FieldFilter][]>(); // by the relation sharing them
 
   for (const [key, value] of Object.entries(where)) {
     if (value == null) {
       continue;
     }
 
-    if (key === 'and') {
+    const sharedWith = sharedFields?.get(key);
+
+    if (sharedWith) {
+      sharedFilters.set(sharedWith, [
+        ...(sharedFilters.get(sharedWith) ?? []),
+        [key, value as FieldFilter],
+      ]);
+    } else if (key === 'and') {
       conditions.push(
         ...(value as WhereInput[]).map((item) => convertWhere(item, scope)).filter(isDefined),
       );
@@ -238,6 +276,10 @@ function convertWhere(where: WhereInput, scope: Scope): WhereOptions | undefined
     } else {
       conditions.push(...convertFieldFilter(key, value as FieldFilter | ObjectFilter, scope));
     }
+  }
+
+  for (const [relation, filters] of sharedFilters) {
+    conditions.push(...convertSharedFilters(filters, relation, scope));
   }
 
   if (conditions.length <= 1) {
@@ -286,6 +328,17 @@ function columnSql(column: string, scope: Scope): string {
   return `${queryInterface.quoteIdentifier(table)}.${queryInterface.quoteIdentifier(column)}`;
 }
 
+/** The quoted name of the table of `model`, with its schema if it has one. */
+function tableSql(model: ModelStatic<Model>, sequelize: Sequelize): string {
+  const queryInterface = sequelize.getQueryInterface();
+  const table = model.getTableName();
+
+  // QueryInterface has no quoteTable(), although its types say so
+  return typeof table === 'string'
+    ? queryInterface.quoteIdentifier(table)
+    : queryInterface.quoteIdentifiers(`${table.schema}.${table.tableName}`);
+}
+
 function convertFieldFilter(
   attribute: string,
   filter: FieldFilter | ObjectFilter,
@@ -324,6 +377,11 @@ function convertFieldFilter(
 }
 
 function convertListFilter(filter: FieldFilter, column: string, scope: Scope): WhereOptions[] {
+  return listFilterSql(filter, column, scope).map((sql) => literal(sql));
+}
+
+/** The conditions of a list filter on the JSON column `column`, as SQL. */
+function listFilterSql(filter: FieldFilter, column: string, scope: Scope): string[] {
   const sequelize = sequelizeOf(scope);
   const dialect = sequelize.getDialect();
   const sql = LIST_SQL[dialect];
@@ -334,7 +392,7 @@ function convertListFilter(filter: FieldFilter, column: string, scope: Scope): W
 
   const target = columnSql(column, scope);
   const escape = (value: ListItem) => sequelize.escape(value);
-  const conditions: WhereOptions[] = [];
+  const conditions: string[] = [];
 
   for (const [operator, operand] of Object.entries(filter) as [FilterOperator, unknown][]) {
     if (operand == null) {
@@ -347,23 +405,21 @@ function convertListFilter(filter: FieldFilter, column: string, scope: Scope): W
 
         // Every list has all of no items
         if (items.length > 0) {
-          conditions.push(literal(sql.contains(target, items, escape)));
+          conditions.push(sql.contains(target, items, escape));
         }
         break;
       }
       case 'overlaps': {
         const items = [...new Set(operand as ListItem[])];
 
-        conditions.push(
-          items.length > 0 ? literal(sql.overlaps(target, items, escape)) : MATCH_NONE,
-        );
+        conditions.push(items.length > 0 ? sql.overlaps(target, items, escape) : MATCH_NONE_SQL);
         break;
       }
       case 'isEmpty':
-        conditions.push(literal(sql.isEmpty(target, operand === true)));
+        conditions.push(sql.isEmpty(target, operand === true));
         break;
       case 'isNull':
-        conditions.push(literal(`${target} IS ${operand === true ? '' : 'NOT '}NULL`));
+        conditions.push(`${target} IS ${operand === true ? '' : 'NOT '}NULL`);
         break;
       default:
         throw new Error(`${operator} can't filter the list ${scope.model.name}.${column}`);
@@ -371,6 +427,142 @@ function convertListFilter(filter: FieldFilter, column: string, scope: Scope): W
   }
 
   return conditions;
+}
+
+/** The conditions of a filter on the column `column`, which holds single values, as SQL. */
+function scalarFilterSql(filter: FieldFilter, column: string, scope: Scope): string[] {
+  const sequelize = sequelizeOf(scope);
+  const comparisons =
+    sequelize.getDialect() === 'sqlite' ? SQLITE_SQL_COMPARISONS : SQL_COMPARISONS;
+  const target = columnSql(column, scope);
+  // Booleans too: Sequelize writes them as each dialect stores them
+  const escape = (value: unknown) => sequelize.escape(value as string | number | Date);
+  const conditions: string[] = [];
+
+  for (const [operator, operand] of Object.entries(filter) as [FilterOperator, unknown][]) {
+    if (operand == null) {
+      continue;
+    }
+
+    if (operator === 'isNull') {
+      conditions.push(`${target} IS ${operand === true ? '' : 'NOT '}NULL`);
+    } else if (operator === 'in' || operator === 'notIn') {
+      const items = operand as unknown[];
+
+      // Nothing is in an empty list, and everything is not in it
+      if (items.length > 0) {
+        const values = items.map(escape).join(', ');
+
+        conditions.push(`${target} ${operator === 'in' ? 'IN' : 'NOT IN'} (${values})`);
+      } else if (operator === 'in') {
+        conditions.push(MATCH_NONE_SQL);
+      }
+    } else if (comparisons[operator]) {
+      conditions.push(`${target} ${comparisons[operator]} ${escape(operand)}`);
+    } else {
+      throw new Error(`${operator} can't filter ${scope.model.name}.${column}`);
+    }
+  }
+
+  return conditions;
+}
+
+/** The conditions of a filter on the column of `attribute` in `scope`, as SQL. */
+function fieldFilterSql(filter: FieldFilter, attribute: string, scope: Scope): string[] {
+  const options = scope.model.getAttributes()[attribute];
+
+  if (!options) {
+    throw new Error(`${scope.model.name} has no column ${attribute} to filter by`);
+  }
+
+  const column = options.field ?? attribute;
+
+  if (!JSON_DATA_TYPES.has(dataTypeKey(options.type))) {
+    return scalarFilterSql(filter, column, scope);
+  }
+
+  if (!getModelColumnField(scope.model, attribute)?.isArray) {
+    throw new Error(`${scope.model.name}.${attribute} holds objects and can't be shared`);
+  }
+
+  return listFilterSql(filter, column, scope);
+}
+
+/**
+ * Converts the filters on the columns of `scope` that `relation` shares, all from one level of a
+ * filter. They match a row when the row itself or one of its related rows matches all of them, so
+ * `{ power: { eq: '2' }, toughness: { eq: '2' } }` needs a card or one of its faces to be a 2/2.
+ *
+ * `isNull: true` instead needs the column to be null on the row and all of its related rows, as
+ * cards with faces leave the columns that their faces have null.
+ *
+ * The related rows are looked up in a subquery and not joined, so a row with none of them doesn't
+ * get a joined row of nulls, and `not` matches when neither the row nor a related row matches.
+ */
+function convertSharedFilters(
+  filters: [string, FieldFilter][],
+  relation: string,
+  scope: Scope,
+): WhereOptions[] {
+  const association = scope.model.associations[relation];
+
+  if (association?.associationType !== 'HasMany') {
+    throw new Error(`${scope.model.name} has no relation ${relation} with many rows to share with`);
+  }
+
+  const sequelize = sequelizeOf(scope);
+  const queryInterface = sequelize.getQueryInterface();
+  const inSubquery = IN_SUBQUERY_SQL[sequelize.getDialect()];
+
+  if (!inSubquery) {
+    throw new Error(`Shared fields are not supported on ${sequelize.getDialect()}`);
+  }
+
+  // Sequelize sets sourceKey on every HasMany (the source's primary key by default), its types omit it
+  const { target, sourceKey, foreignKey } = association as HasMany & { sourceKey: string };
+  const related: Scope = { model: target, path: [] }; // the subquery's own table, by model name
+  const fieldOf = (model: ModelStatic<Model>, attribute: string) =>
+    model.getAttributes()[attribute]?.field ?? attribute;
+  const relatedKey = columnSql(fieldOf(target, foreignKey), related);
+  // Without null keys: a key that isn't among the selected ones and a null would make IN null
+  const inRelated = (conditions: string[]) =>
+    inSubquery(
+      columnSql(fieldOf(scope.model, sourceKey), scope),
+      `SELECT ${relatedKey} FROM ${tableSql(target, sequelize)} AS ${queryInterface.quoteIdentifier(target.name)} WHERE ${[`${relatedKey} IS NOT NULL`, ...conditions].join(' AND ')}`,
+    );
+
+  const own: string[] = [];
+  const shared: string[] = [];
+  const results: WhereOptions[] = [];
+
+  for (const [attribute, filter] of filters) {
+    const { isNull, ...operators } = filter;
+    const ownColumn = columnSql(fieldOf(scope.model, attribute), scope);
+
+    if (isNull === true) {
+      const relatedColumn = columnSql(fieldOf(target, attribute), related);
+
+      results.push(
+        literal(`(${ownColumn} IS NULL AND NOT (${inRelated([`${relatedColumn} IS NOT NULL`])}))`),
+      );
+    }
+
+    const positive: FieldFilter = isNull === false ? { ...operators, isNull } : operators;
+    const ownConditions = fieldFilterSql(positive, attribute, scope);
+
+    if (ownConditions.length > 0) {
+      // A null column makes the row's conditions false, not null, which `not` would leave null.
+      // Unlike COALESCE(), this keeps the conditions usable by an index.
+      own.push(...ownConditions, `${ownColumn} IS NOT NULL`);
+      shared.push(...fieldFilterSql(positive, attribute, related));
+    }
+  }
+
+  if (own.length > 0) {
+    results.push(literal(`((${own.join(' AND ')}) OR ${inRelated(shared)})`));
+  }
+
+  return results;
 }
 
 /**

@@ -65,10 +65,11 @@ export class CardService {
   }
 
   async countAll(where: WhereInput | null | undefined) {
+    const joins = filterIncludes(this.cardModel, where);
     const count = await this.cardModel.count({
-      distinct: true,
+      distinct: joins.length > 0, // only joined relations give a card more than one row
       where: toWhereOptions(this.cardModel, where),
-      include: filterIncludes(this.cardModel, where),
+      include: joins,
     });
 
     return count;

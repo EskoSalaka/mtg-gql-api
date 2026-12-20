@@ -169,7 +169,8 @@ Each field filters one column with the operators that suit its type. A row match
 - `ne` and `notIn` don't match rows where the column is null. Use `isNull` to filter by null.
 - On lists, `contains` matches lists that have every one of the values and `overlaps` lists that have at least one of them, in any order. `isEmpty: true` matches empty lists, e.g. colorless cards.
 - Combine filters with `and`, `or` and `not`.
-- On cards, `card_faces`, `rulings` and `prices` filter by the card's faces, rulings and current prices. A card matches when one of its faces or rulings matches, and it still comes with all of its faces and rulings, not only the matching ones.
+- On cards, `rulings` and `prices` filter by the card's rulings and current prices. A card matches when one of its rulings matches, and it still comes with all of its rulings, not only the matching ones.
+- On cards, filters on the fields that cards share with their faces, such as `name`, `oracle_text`, `power` and `colors`, also match the faces. See [Cards with several faces](#cards-with-several-faces).
 - Objects are filtered by their fields: `legalities: { commander: { eq: legal } }` matches cards that are legal in Commander. A field that an object doesn't have counts as null.
 
 ### Sorting
@@ -294,9 +295,43 @@ query {
 }
 ```
 
-#### Querying by the card_faces, rulings and prices of Cards
+#### Cards with several faces
 
-Has a card face with either toughness "0" or power "0" (only cards that have card_faces can match):
+Cards with several faces, such as transform and adventure cards, keep most of their game text on their faces. So a filter on a field that cards and faces both have matches when the card or one of its faces matches. For example, `name: { eq: "Insectile Aberration" }` finds Delver of Secrets by its back face. These fields are `name`, `printed_name`, `flavor_name`, `mana_cost`, `cmc`, `colors`, `color_indicator`, `type_line`, `printed_type_line`, `oracle_text`, `printed_text`, `flavor_text`, `power`, `toughness`, `loyalty`, `defense`, `artist`, `illustration_id`, `watermark` and `oracle_id`.
+
+- Fields in the same filter object must match on the same part: the card or one face. `{ power: { eq: "2" }, toughness: { eq: "2" } }` finds 2/2s.
+- In `and`, each filter is checked on its own, so different faces can match them: `and: [{ type_line: { iLike: "%Instant%" } }, { oracle_text: { iLike: "%flying%" } }]` finds Brazen Borrower, whose creature face has flying and whose adventure is an instant.
+- `isNull: true` matches when no part has a value, and `not` when no part matches.
+- To find only cards with faces, also filter by `layout`, e.g. `layout: { in: [transform, modal_dfc] }`.
+
+Has a face that is a 2/2 creature with flying:
+
+```
+query {
+  cards(
+    limit: 100
+    where: {
+      power: { eq: "2" }
+      toughness: { eq: "2" }
+      oracle_text: { iLike: "%flying%" }
+    }
+  ) {
+    page_info {
+      total_rows
+    }
+    rows {
+      name
+      card_faces {
+        name
+        power
+        toughness
+      }
+    }
+  }
+}
+```
+
+A transform card with a face that has either toughness "0" or power "0":
 
 ```
 query {
@@ -304,7 +339,8 @@ query {
     limit: 100
     page: 1
     where: {
-      card_faces: { or: [{ toughness: { eq: "0" } }, { power: { eq: "0" } }] }
+      layout: { eq: transform }
+      or: [{ toughness: { eq: "0" } }, { power: { eq: "0" } }]
     }
   ) {
     page_info {
@@ -325,6 +361,8 @@ query {
   }
 }
 ```
+
+#### Querying by the rulings and prices of Cards
 
 Has a ruling whose comment contains the word "colorless", in any case (only cards that have rulings can match):
 
