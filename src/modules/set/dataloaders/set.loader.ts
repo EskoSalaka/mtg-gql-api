@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { NestDataLoader } from 'nestjs-dataloader';
+import { NestDataLoader } from 'src/common/interceptors/dataloader.interceptor';
 import { Set } from '../models/set.model';
 import DataLoader from 'dataloader';
 import { SetService } from '../set.service';

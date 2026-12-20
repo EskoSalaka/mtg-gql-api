@@ -1,6 +1,6 @@
 # Examples
 
-This file contains a set of example queries that you can just copypaste into playground
+This file contains a set of example queries that you can just copypaste into GraphiQL
 
 ## Cards
 

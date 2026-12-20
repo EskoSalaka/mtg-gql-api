@@ -117,11 +117,11 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
-## Schema & Apollo Playground
+## Schema & GraphiQL
 
 The gql schema of the server can be found at the 'schema.gql' file. This file is updated automatically whenever any changes are made to the Resolvers or Types defined in the project.
 
-Apollo Playground is currently enabled by default and you can access it at whatever PORT the server is running. For example, by default at http://localhost:3000/graphql
+GraphiQL is currently enabled by default and you can access it at whatever PORT the server is running. For example, by default at http://localhost:3000/graphql. Set APOLLO_PLAYGROUND=false to disable it.
 
 ## Queries and Pagination
 

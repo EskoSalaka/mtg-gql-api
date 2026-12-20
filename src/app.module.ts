@@ -117,7 +117,7 @@ const depthLimit = require('graphql-depth-limit');
       imports: [],
       useFactory: async (config: ConfigService<EnvironmentVariables>) => ({
         autoSchemaFile: path.join(process.cwd(), 'src/schema.gql'),
-        playground: config.get('APOLLO_PLAYGROUND'),
+        graphiql: config.get('APOLLO_PLAYGROUND'),
         validationRules: [depthLimit(config.get('APOLLO_DEPTH_LIMIT'))],
       }),
       inject: [ConfigService],
