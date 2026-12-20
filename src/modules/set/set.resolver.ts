@@ -2,7 +2,7 @@ import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { Set } from './models/set.model';
 import { Card } from '../card/models/card.model';
 import { SelectedFields, type ModelField } from 'src/common/decorators/selected-fields.decorator';
-import { WhereQueryArgs } from 'src/common/types/default-query-args.type';
+import { SetWhereArgs } from './types/set-query-args.type';
 import { SetHeaderList } from './types/set-header-list.type';
 import { CardList } from './types/card-list.type';
 import { SetService } from './set.service';
@@ -25,7 +25,7 @@ export class SetResolver {
 
   @Query(() => SetHeaderList)
   async sets(
-    @Args() query: WhereQueryArgs,
+    @Args() query: SetWhereArgs,
     @SelectedFields(Set, 'rows') setFields: ModelField<Set>[],
   ) {
     let rows = await this.setService.findAll(query, { setFields });

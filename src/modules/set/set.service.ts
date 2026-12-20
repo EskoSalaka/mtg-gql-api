@@ -3,6 +3,8 @@ import { Set } from './models/set.model';
 import { InjectModel } from '@nestjs/sequelize';
 import { EntityNotFoundError } from 'src/common/types/errors.type';
 import type { ModelField } from 'src/common/decorators/selected-fields.decorator';
+import { toWhereOptions } from 'src/common/filters/find-options';
+import type { SetWhereArgs } from './types/set-query-args.type';
 
 @Injectable()
 export class SetService {
@@ -24,14 +26,14 @@ export class SetService {
   }
 
   async findAll(
-    query: { where: any },
+    query: SetWhereArgs,
     fields?: {
       setFields: ModelField<Set>[];
     },
   ) {
-    let result = await this.setModel.unscoped().findAll({
+    const result = await this.setModel.unscoped().findAll({
       attributes: fields?.setFields,
-      where: query.where,
+      where: toWhereOptions(this.setModel, query.where),
     });
 
     return result;

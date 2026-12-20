@@ -5,7 +5,7 @@ import { LatestPrice } from './models/price.model';
 import { Ruling } from '../ruling/models/ruling.model';
 import { SelectedFields, type ModelField } from 'src/common/decorators/selected-fields.decorator';
 import { Inject, Logger } from '@nestjs/common';
-import { DefaultQueryArgs, WhereQueryArgs } from 'src/common/types/default-query-args.type';
+import { CardQueryArgs, CardWhereArgs } from './types/card-query-args.type';
 import { CardPage } from './types/card-page.type';
 import { CardService } from './card.service';
 import { Set } from '../set/models/set.model';
@@ -43,7 +43,7 @@ export class CardResolver {
 
   @Query(() => CardPage)
   async cards(
-    @Args() query: DefaultQueryArgs,
+    @Args() query: CardQueryArgs,
     @SelectedFields(Card, 'rows') cardFields: ModelField<Card>[],
     @SelectedFields(CardFace, 'rows.card_faces') cardFaceFields: ModelField<CardFace>[],
     @SelectedFields(Ruling, 'rows.rulings') rulingFields: ModelField<Ruling>[],
@@ -61,7 +61,7 @@ export class CardResolver {
 
   @Query(() => RandomCardResult)
   async random_card(
-    @Args() query: WhereQueryArgs,
+    @Args() query: CardWhereArgs,
     @SelectedFields(Card) cardFields: ModelField<Card>[],
     @SelectedFields(CardFace, 'card_faces') cardFaceFields: ModelField<CardFace>[],
     @SelectedFields(Ruling, 'rulings') rulingFields: ModelField<Ruling>[],
@@ -78,7 +78,7 @@ export class CardResolver {
   @Query(() => RandomCardsResult)
   async random_cards(
     @Args('options') options: RandomCardsOptionsInput,
-    @Args() query: WhereQueryArgs,
+    @Args() query: CardWhereArgs,
     @SelectedFields(Card, 'rows') cardFields: ModelField<Card>[],
     @SelectedFields(CardFace, 'rows.card_faces') cardFaceFields: ModelField<CardFace>[],
     @SelectedFields(Ruling, 'rows.rulings') rulingFields: ModelField<Ruling>[],

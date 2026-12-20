@@ -26,7 +26,7 @@ export class SetLoader implements NestDataLoader<SetLoaderKey, Set> {
         const ids = _.uniq(keys.map((key) => key.id));
         const setFields = _.union<ModelField<Set>>(['id'], ...keys.map((key) => key.fields));
 
-        const sets = await this.setService.findAll({ where: { id: ids } }, { setFields });
+        const sets = await this.setService.findAll({ where: { id: { in: ids } } }, { setFields });
         const setsById = _.keyBy(sets, 'id');
 
         return keys.map((key) => setsById[key.id]);

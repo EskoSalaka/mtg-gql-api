@@ -8,7 +8,8 @@ import { Card } from '../card/models/card.model';
 import { CardFace } from '../card/models/card-face.model';
 import { LatestPrice } from '../card/models/price.model';
 import _ from 'lodash';
-import { DefaultQueryArgs } from 'src/common/types/default-query-args.type';
+import { toOrder, toWhereOptions } from 'src/common/filters/find-options';
+import { RulingQueryArgs } from './types/ruling-query-args.type';
 import { EntityNotFoundError } from 'src/common/types/errors.type';
 import { RulingResult } from './types/ruling-result.type';
 
@@ -37,18 +38,21 @@ export class RulingResolver {
 
   @Query(() => RulingHeaderPage)
   async rulings(
-    @Args() query: DefaultQueryArgs,
+    @Args() query: RulingQueryArgs,
     @SelectedFields(Ruling, 'rows') rulingFields: ModelField<Ruling>[],
   ) {
-    let count = await this.rulingModel.count({
+    const where = toWhereOptions(this.rulingModel, query.where);
+
+    const count = await this.rulingModel.count({
       distinct: true,
-      where: query.where,
+      where,
     });
 
-    let rows = await this.rulingModel.findAll({
+    const rows = await this.rulingModel.findAll({
       limit: query.limit,
       offset: query.limit * (query.page - 1),
-      where: query.where,
+      where,
+      order: toOrder(query.order),
       attributes: rulingFields,
     });
 

@@ -1,7 +1,7 @@
 import { Field, ObjectType } from '@nestjs/graphql';
 import { Type } from '@nestjs/common';
 import { PageInfo } from './page-info.type';
-import type { DefaultQueryArgs } from './default-query-args.type';
+import type { PaginationArgs } from './default-query-args.type';
 
 export function PaginatedListResult<T>(ItemType: Type<T>) {
   @ObjectType({ isAbstract: true })
@@ -16,11 +16,7 @@ export function PaginatedListResult<T>(ItemType: Type<T>) {
   return PageResult;
 }
 
-export function buildPaginatedListResult<T>(
-  query: DefaultQueryArgs,
-  rows: Array<T>,
-  count: number,
-) {
+export function buildPaginatedListResult<T>(query: PaginationArgs, rows: Array<T>, count: number) {
   let total_pages = Math.ceil(count / query.limit);
 
   let page_info: PageInfo = {

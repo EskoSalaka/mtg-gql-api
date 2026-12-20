@@ -8,7 +8,7 @@ The queries that can fail in an expected way, `card`, `random_card`, `random_car
 
 ```graphql
 query cards {
-  cards(limit: 100, page: 1, where: { prices_eur: { gte: "100" } }) {
+  cards(limit: 100, page: 1, where: { prices: { eur: { gte: 100 } } }) {
     page_info {
       limit
       page
@@ -46,7 +46,7 @@ query card {
 }
 
 query random_card_R {
-  random_card(where: { colors: { like: "%R%" } }) {
+  random_card(where: { colors: { contains: [R] } }) {
     ... on Card {
       name
       set_code
@@ -67,7 +67,7 @@ query random_card_R {
 }
 
 query random_card_from_set {
-  random_card(where: { set_code: "unh" }) {
+  random_card(where: { set_code: { eq: "unh" } }) {
     ... on Card {
       name
       set_code
@@ -79,6 +79,20 @@ query random_card_from_set {
       rulings {
         id
         comment
+      }
+    }
+    ... on Error {
+      message
+    }
+  }
+}
+
+query random_commander_legal_card {
+  random_card(where: { legalities: { commander: { eq: legal } } }) {
+    ... on Card {
+      name
+      legalities {
+        commander
       }
     }
     ... on Error {
@@ -249,8 +263,8 @@ query symbology {
   }
 }
 
-query symbologyExampleSqlite1 {
-  symbology(where: { colors: { like: "%W%" } }) {
+query symbologyWhite {
+  symbology(where: { colors: { contains: [W] } }) {
     total_rows
     rows {
       id
@@ -268,8 +282,8 @@ query symbologyExampleSqlite1 {
   }
 }
 
-query symbologyExampleSqlite2 {
-  symbology(where: { symbol: "{R}" }) {
+query symbologyBySymbol {
+  symbology(where: { symbol: { eq: "{R}" } }) {
     total_rows
     rows {
       id

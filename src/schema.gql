@@ -941,9 +941,16 @@ type SymbologyList {
 
 type Query {
   card(id: String!): CardResult!
-  cards(limit: Int = 100, order: String, page: Int = 1, where: JSONObject): CardPage!
-  random_card(where: JSONObject): RandomCardResult!
-  random_cards(options: RandomCardsOptionsInput!, where: JSONObject): RandomCardsResult!
+  cards(
+    limit: Int = 100
+    page: Int = 1
+    where: CardWhereInput
+
+    """Sorts by the first entry, rows that tie by the next one, and so on."""
+    order: [CardOrderInput!]
+  ): CardPage!
+  random_card(where: CardWhereInput): RandomCardResult!
+  random_cards(options: RandomCardsOptionsInput!, where: CardWhereInput): RandomCardsResult!
   card_names: CatalogResult!
   card_watermarks: CatalogResult!
   card_artist_names: CatalogResult!
@@ -953,10 +960,17 @@ type Query {
   card_toughnesses: CatalogResult!
   card_loyalties: CatalogResult!
   set(id: String!): SetResult!
-  sets(where: JSONObject): SetHeaderList!
+  sets(where: SetWhereInput): SetHeaderList!
   ruling(id: String!): RulingResult!
-  rulings(limit: Int = 100, order: String, page: Int = 1, where: JSONObject): RulingHeaderPage!
-  symbology(where: JSONObject): SymbologyList!
+  rulings(
+    limit: Int = 100
+    page: Int = 1
+    where: RulingWhereInput
+
+    """Sorts by the first entry, rows that tie by the next one, and so on."""
+    order: [RulingOrderInput!]
+  ): RulingHeaderPage!
+  symbology(where: SymbologyWhereInput): SymbologyList!
 }
 
 """The card, or EntityNotFoundError if no card has the id."""
@@ -976,10 +990,783 @@ interface Error {
   message: String!
 }
 
+"""Filters Card rows. A row matches when every given field matches."""
+input CardWhereInput {
+  """Matches when every one of these filters matches."""
+  and: [CardWhereInput!]
+
+  """Matches when at least one of these filters matches."""
+  or: [CardWhereInput!]
+
+  """Matches when this filter does not match."""
+  not: CardWhereInput
+  id: UUIDFilter
+  lang: LanguageFilter
+  arena_id: IntFilter
+  mtgo_id: IntFilter
+  mtgo_foil_id: IntFilter
+  multiverse_ids: IntListFilter
+  resource_id: StringFilter
+  tcgplayer_id: IntFilter
+  tcgplayer_etched_id: IntFilter
+  cardmarket_id: IntFilter
+  layout: LayoutFilter
+  oracle_id: UUIDFilter
+  cmc: FloatFilter
+  color_identity: ColorListFilter
+  color_indicator: ColorListFilter
+  colors: ColorListFilter
+  defense: StringFilter
+  edhrec_rank: IntFilter
+  game_changer: BooleanFilter
+  game_changer_category: GameChangerCategoryFilter
+  hand_modifier: StringFilter
+  keywords: StringListFilter
+  legalities: LegalitiesFilter
+  life_modifier: StringFilter
+  loyalty: StringFilter
+  mana_cost: StringFilter
+  name: StringFilter
+  oracle_text: StringFilter
+  penny_rank: IntFilter
+  power: StringFilter
+  produced_mana: ManaTypeListFilter
+  reserved: BooleanFilter
+  toughness: StringFilter
+  type_line: StringFilter
+  artist: StringFilter
+  artist_ids: StringListFilter
+  attraction_lights: IntListFilter
+  booster: BooleanFilter
+  border_color: BorderColorFilter
+  card_back_id: UUIDFilter
+  collector_number: StringFilter
+  content_warning: BooleanFilter
+  digital: BooleanFilter
+  finishes: FinishListFilter
+  flavor_name: StringFilter
+  flavor_text: StringFilter
+  frame_effects: FrameEffectListFilter
+  frame: FrameFilter
+  full_art: BooleanFilter
+  games: GameListFilter
+  highres_image: BooleanFilter
+  illustration_id: UUIDFilter
+  image_status: ImageStatusFilter
+  oversized: BooleanFilter
+  printed_name: StringFilter
+  printed_text: StringFilter
+  printed_type_line: StringFilter
+  promo: BooleanFilter
+  promo_types: StringListFilter
+  rarity: RarityFilter
+  released_at: DateFilter
+  reprint: BooleanFilter
+  set_name: StringFilter
+  set_type: SetTypeFilter
+  set_code: StringFilter
+  set_id: UUIDFilter
+  story_spotlight: BooleanFilter
+  textless: BooleanFilter
+  variation: BooleanFilter
+  variation_of: UUIDFilter
+  security_stamp: SecurityStampFilter
+  watermark: StringFilter
+  preview: CardPreviewFilter
+
+  """Matches when one of the card_faces matches."""
+  card_faces: CardFaceWhereInput
+
+  """Matches when one of the rulings matches."""
+  rulings: RulingWhereInput
+
+  """Matches when one of the prices matches."""
+  prices: PriceWhereInput
+}
+
 """
-The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
+Filters a UUID column. A row matches when every given operator matches.
 """
-scalar JSONObject @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
+input UUIDFilter {
+  """Equal to the value."""
+  eq: UUID
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: UUID
+
+  """Equal to one of the values."""
+  in: [UUID!]
+
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [UUID!]
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a Language column. A row matches when every given operator matches.
+"""
+input LanguageFilter {
+  """Equal to the value."""
+  eq: Language
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: Language
+
+  """Equal to one of the values."""
+  in: [Language!]
+
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [Language!]
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a whole-number column. A row matches when every given operator matches.
+"""
+input IntFilter {
+  """Equal to the value."""
+  eq: Int
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: Int
+
+  """Equal to one of the values."""
+  in: [Int!]
+
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [Int!]
+
+  """Greater than the value."""
+  gt: Int
+
+  """Greater than or equal to the value."""
+  gte: Int
+
+  """Less than the value."""
+  lt: Int
+
+  """Less than or equal to the value."""
+  lte: Int
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a list of Int values. A row matches when every given operator matches.
+"""
+input IntListFilter {
+  """The list has every one of the values, in any order."""
+  contains: [Int!]
+
+  """The list has at least one of the values."""
+  overlaps: [Int!]
+
+  """true: the list is empty. false: it has items."""
+  isEmpty: Boolean
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a text column. A row matches when every given operator matches.
+"""
+input StringFilter {
+  """Equal to the value."""
+  eq: String
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: String
+
+  """Equal to one of the values."""
+  in: [String!]
+
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [String!]
+
+  """
+  Matches the SQL LIKE pattern, where % matches any run of characters and _ any one character. Case-insensitive on SQLite, case-sensitive on Postgres.
+  """
+  like: String
+
+  """Does not match the SQL LIKE pattern."""
+  notLike: String
+
+  """Matches the SQL LIKE pattern, ignoring case."""
+  iLike: String
+
+  """Does not match the SQL LIKE pattern, ignoring case."""
+  notILike: String
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a Layout column. A row matches when every given operator matches.
+"""
+input LayoutFilter {
+  """Equal to the value."""
+  eq: Layout
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: Layout
+
+  """Equal to one of the values."""
+  in: [Layout!]
+
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [Layout!]
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a decimal-number column. A row matches when every given operator matches.
+"""
+input FloatFilter {
+  """Equal to the value."""
+  eq: Float
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: Float
+
+  """Equal to one of the values."""
+  in: [Float!]
+
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [Float!]
+
+  """Greater than the value."""
+  gt: Float
+
+  """Greater than or equal to the value."""
+  gte: Float
+
+  """Less than the value."""
+  lt: Float
+
+  """Less than or equal to the value."""
+  lte: Float
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a list of Color values. A row matches when every given operator matches.
+"""
+input ColorListFilter {
+  """The list has every one of the values, in any order."""
+  contains: [Color!]
+
+  """The list has at least one of the values."""
+  overlaps: [Color!]
+
+  """true: the list is empty. false: it has items."""
+  isEmpty: Boolean
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a true/false column. A row matches when every given operator matches.
+"""
+input BooleanFilter {
+  """Equal to the value."""
+  eq: Boolean
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a GameChangerCategory column. A row matches when every given operator matches.
+"""
+input GameChangerCategoryFilter {
+  """Equal to the value."""
+  eq: GameChangerCategory
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: GameChangerCategory
+
+  """Equal to one of the values."""
+  in: [GameChangerCategory!]
+
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [GameChangerCategory!]
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a list of String values. A row matches when every given operator matches.
+"""
+input StringListFilter {
+  """The list has every one of the values, in any order."""
+  contains: [String!]
+
+  """The list has at least one of the values."""
+  overlaps: [String!]
+
+  """true: the list is empty. false: it has items."""
+  isEmpty: Boolean
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters by the fields of a Legalities object. A row matches when every given field matches.
+"""
+input LegalitiesFilter {
+  standard: LegalityFilter
+  future: LegalityFilter
+  historic: LegalityFilter
+  timeless: LegalityFilter
+  gladiator: LegalityFilter
+  pioneer: LegalityFilter
+  explorer: LegalityFilter
+  modern: LegalityFilter
+  legacy: LegalityFilter
+  pauper: LegalityFilter
+  vintage: LegalityFilter
+  penny: LegalityFilter
+  commander: LegalityFilter
+  oathbreaker: LegalityFilter
+  standardbrawl: LegalityFilter
+  brawl: LegalityFilter
+  competitivebrawl: LegalityFilter
+  alchemy: LegalityFilter
+  paupercommander: LegalityFilter
+  duel: LegalityFilter
+  oldschool: LegalityFilter
+  premodern: LegalityFilter
+  predh: LegalityFilter
+  tlr: LegalityFilter
+}
+
+"""
+Filters a Legality column. A row matches when every given operator matches.
+"""
+input LegalityFilter {
+  """Equal to the value."""
+  eq: Legality
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: Legality
+
+  """Equal to one of the values."""
+  in: [Legality!]
+
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [Legality!]
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a list of ManaType values. A row matches when every given operator matches.
+"""
+input ManaTypeListFilter {
+  """The list has every one of the values, in any order."""
+  contains: [ManaType!]
+
+  """The list has at least one of the values."""
+  overlaps: [ManaType!]
+
+  """true: the list is empty. false: it has items."""
+  isEmpty: Boolean
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a BorderColor column. A row matches when every given operator matches.
+"""
+input BorderColorFilter {
+  """Equal to the value."""
+  eq: BorderColor
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: BorderColor
+
+  """Equal to one of the values."""
+  in: [BorderColor!]
+
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [BorderColor!]
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a list of Finish values. A row matches when every given operator matches.
+"""
+input FinishListFilter {
+  """The list has every one of the values, in any order."""
+  contains: [Finish!]
+
+  """The list has at least one of the values."""
+  overlaps: [Finish!]
+
+  """true: the list is empty. false: it has items."""
+  isEmpty: Boolean
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a list of FrameEffect values. A row matches when every given operator matches.
+"""
+input FrameEffectListFilter {
+  """The list has every one of the values, in any order."""
+  contains: [FrameEffect!]
+
+  """The list has at least one of the values."""
+  overlaps: [FrameEffect!]
+
+  """true: the list is empty. false: it has items."""
+  isEmpty: Boolean
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a Frame column. A row matches when every given operator matches.
+"""
+input FrameFilter {
+  """Equal to the value."""
+  eq: Frame
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: Frame
+
+  """Equal to one of the values."""
+  in: [Frame!]
+
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [Frame!]
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a list of Game values. A row matches when every given operator matches.
+"""
+input GameListFilter {
+  """The list has every one of the values, in any order."""
+  contains: [Game!]
+
+  """The list has at least one of the values."""
+  overlaps: [Game!]
+
+  """true: the list is empty. false: it has items."""
+  isEmpty: Boolean
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a ImageStatus column. A row matches when every given operator matches.
+"""
+input ImageStatusFilter {
+  """Equal to the value."""
+  eq: ImageStatus
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: ImageStatus
+
+  """Equal to one of the values."""
+  in: [ImageStatus!]
+
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [ImageStatus!]
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a Rarity column. A row matches when every given operator matches.
+"""
+input RarityFilter {
+  """Equal to the value."""
+  eq: Rarity
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: Rarity
+
+  """Equal to one of the values."""
+  in: [Rarity!]
+
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [Rarity!]
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a date column. A row matches when every given operator matches.
+"""
+input DateFilter {
+  """Equal to the value."""
+  eq: DateTime
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: DateTime
+
+  """Greater than the value."""
+  gt: DateTime
+
+  """Greater than or equal to the value."""
+  gte: DateTime
+
+  """Less than the value."""
+  lt: DateTime
+
+  """Less than or equal to the value."""
+  lte: DateTime
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a SetType column. A row matches when every given operator matches.
+"""
+input SetTypeFilter {
+  """Equal to the value."""
+  eq: SetType
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: SetType
+
+  """Equal to one of the values."""
+  in: [SetType!]
+
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [SetType!]
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a SecurityStamp column. A row matches when every given operator matches.
+"""
+input SecurityStampFilter {
+  """Equal to the value."""
+  eq: SecurityStamp
+
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: SecurityStamp
+
+  """Equal to one of the values."""
+  in: [SecurityStamp!]
+
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [SecurityStamp!]
+
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters by the fields of a CardPreview object. A row matches when every given field matches.
+"""
+input CardPreviewFilter {
+  previewed_at: StringFilter
+  source_uri: StringFilter
+  source: StringFilter
+}
+
+"""Filters CardFace rows. A row matches when every given field matches."""
+input CardFaceWhereInput {
+  """Matches when every one of these filters matches."""
+  and: [CardFaceWhereInput!]
+
+  """Matches when at least one of these filters matches."""
+  or: [CardFaceWhereInput!]
+
+  """Matches when this filter does not match."""
+  not: CardFaceWhereInput
+  artist: StringFilter
+  artist_id: StringFilter
+  cmc: FloatFilter
+  color_indicator: ColorListFilter
+  colors: ColorListFilter
+  defense: StringFilter
+  flavor_name: StringFilter
+  flavor_text: StringFilter
+  illustration_id: UUIDFilter
+  layout: LayoutFilter
+  loyalty: StringFilter
+  mana_cost: StringFilter
+  name: StringFilter
+  oracle_id: UUIDFilter
+  oracle_text: StringFilter
+  power: StringFilter
+  printed_name: StringFilter
+  printed_text: StringFilter
+  printed_type_line: StringFilter
+  toughness: StringFilter
+  type_line: StringFilter
+  watermark: StringFilter
+}
+
+"""Filters Ruling rows. A row matches when every given field matches."""
+input RulingWhereInput {
+  """Matches when every one of these filters matches."""
+  and: [RulingWhereInput!]
+
+  """Matches when at least one of these filters matches."""
+  or: [RulingWhereInput!]
+
+  """Matches when this filter does not match."""
+  not: RulingWhereInput
+  oracle_id: UUIDFilter
+  source: StringFilter
+  published_at: DateFilter
+  comment: StringFilter
+}
+
+"""
+Filters LatestPrice rows. A row matches when every given field matches.
+"""
+input PriceWhereInput {
+  """Matches when every one of these filters matches."""
+  and: [PriceWhereInput!]
+
+  """Matches when at least one of these filters matches."""
+  or: [PriceWhereInput!]
+
+  """Matches when this filter does not match."""
+  not: PriceWhereInput
+  usd: FloatFilter
+  usd_foil: FloatFilter
+  usd_etched: FloatFilter
+  eur: FloatFilter
+  eur_foil: FloatFilter
+  eur_etched: FloatFilter
+  tix: FloatFilter
+}
+
+"""Sorts Card rows by one column."""
+input CardOrderInput {
+  """The column to sort by."""
+  field: CardOrderField!
+  direction: SortDirection! = ASC
+}
+
+"""The columns Card rows can be sorted by."""
+enum CardOrderField {
+  lang
+  arena_id
+  mtgo_id
+  mtgo_foil_id
+  resource_id
+  tcgplayer_id
+  tcgplayer_etched_id
+  cardmarket_id
+  layout
+  cmc
+  defense
+  edhrec_rank
+  game_changer
+  game_changer_category
+  hand_modifier
+  life_modifier
+  loyalty
+  mana_cost
+  name
+  oracle_text
+  penny_rank
+  power
+  reserved
+  toughness
+  type_line
+  artist
+  booster
+  border_color
+  collector_number
+  content_warning
+  digital
+  flavor_name
+  flavor_text
+  frame
+  full_art
+  highres_image
+  image_status
+  oversized
+  printed_name
+  printed_text
+  printed_type_line
+  promo
+  rarity
+  released_at
+  reprint
+  set_name
+  set_type
+  set_code
+  story_spotlight
+  textless
+  variation
+  security_stamp
+  watermark
+}
+
+enum SortDirection {
+  """Ascending: smallest, earliest or A first"""
+  ASC
+
+  """Descending: largest, latest or Z first"""
+  DESC
+}
 
 """
 A random card, or RandomCardGenerationError if no card matches the parameters.
@@ -1007,5 +1794,73 @@ input RandomCardsOptionsInput {
 """The set, or EntityNotFoundError if no set has the id."""
 union SetResult = Set | EntityNotFoundError
 
+"""Filters Set rows. A row matches when every given field matches."""
+input SetWhereInput {
+  """Matches when every one of these filters matches."""
+  and: [SetWhereInput!]
+
+  """Matches when at least one of these filters matches."""
+  or: [SetWhereInput!]
+
+  """Matches when this filter does not match."""
+  not: SetWhereInput
+  id: UUIDFilter
+  code: StringFilter
+  mtgo_code: StringFilter
+  arena_code: StringFilter
+  tcgplayer_id: IntFilter
+  name: StringFilter
+  set_type: SetTypeFilter
+  released_at: DateFilter
+  block_code: StringFilter
+  block: StringFilter
+  parent_set_code: StringFilter
+  card_count: IntFilter
+  printed_size: IntFilter
+  digital: BooleanFilter
+  foil_only: BooleanFilter
+  nonfoil_only: BooleanFilter
+}
+
 """The ruling, or EntityNotFoundError if no ruling has the id."""
 union RulingResult = Ruling | EntityNotFoundError
+
+"""Sorts Ruling rows by one column."""
+input RulingOrderInput {
+  """The column to sort by."""
+  field: RulingOrderField!
+  direction: SortDirection! = ASC
+}
+
+"""The columns Ruling rows can be sorted by."""
+enum RulingOrderField {
+  source
+  published_at
+  comment
+}
+
+"""Filters Symbology rows. A row matches when every given field matches."""
+input SymbologyWhereInput {
+  """Matches when every one of these filters matches."""
+  and: [SymbologyWhereInput!]
+
+  """Matches when at least one of these filters matches."""
+  or: [SymbologyWhereInput!]
+
+  """Matches when this filter does not match."""
+  not: SymbologyWhereInput
+  id: UUIDFilter
+  symbol: StringFilter
+  loose_variant: StringFilter
+  english: StringFilter
+  transposable: BooleanFilter
+  represents_mana: BooleanFilter
+  appears_in_mana_costs: BooleanFilter
+  mana_value: IntFilter
+  hybrid: BooleanFilter
+  phyrexian: BooleanFilter
+  cmc: IntFilter
+  funny: BooleanFilter
+  colors: ColorListFilter
+  gatherer_alternates: StringListFilter
+}
