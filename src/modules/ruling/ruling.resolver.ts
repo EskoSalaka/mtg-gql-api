@@ -7,7 +7,6 @@ import type { PageInfo } from 'src/common/types/page-info.type';
 import { Card } from '../card/models/card.model';
 import { CardFace } from '../card/models/card-face.model';
 import { LatestPrice } from '../card/models/price.model';
-import _ from 'lodash';
 import { toOrder, toWhereOptions } from 'src/common/filters/find-options';
 import { RulingQueryArgs } from './types/ruling-query-args.type';
 import { EntityNotFoundError } from 'src/common/types/errors.type';
@@ -25,7 +24,7 @@ export class RulingResolver {
     @Args('id') id: string,
     @SelectedFields(Ruling) rulingFields: ModelField<Ruling>[],
   ): Promise<typeof RulingResult> {
-    let ruling = await this.rulingModel.findByPk(id, {
+    const ruling = await this.rulingModel.findByPk(id, {
       attributes: rulingFields,
     });
 
@@ -56,8 +55,8 @@ export class RulingResolver {
       attributes: rulingFields,
     });
 
-    let total_pages = Math.ceil(count / query.limit);
-    let page_info: PageInfo = {
+    const total_pages = Math.ceil(count / query.limit);
+    const page_info: PageInfo = {
       limit: query.limit,
       page: query.page,
       has_more: query.page < total_pages,
@@ -78,7 +77,7 @@ export class RulingResolver {
     @SelectedFields(CardFace, 'card_faces') cardFaceFields: ModelField<CardFace>[],
     @SelectedFields(Ruling, 'rulings') rulingSubFields: ModelField<Ruling>[],
   ) {
-    let ruling = await this.rulingModel.findByPk(parent.id, {
+    const ruling = await this.rulingModel.findByPk(parent.id, {
       include: [
         {
           model: Card,

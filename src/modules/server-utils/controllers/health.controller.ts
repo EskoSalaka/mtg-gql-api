@@ -17,7 +17,7 @@ export class HealthController {
     try {
       await this.sequelize.authenticate();
       sequelizeStatus = 'up';
-    } catch (e) {
+    } catch {
       sequelizeStatus = 'down';
     }
 

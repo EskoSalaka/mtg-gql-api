@@ -21,6 +21,8 @@ import { RulingModule } from './modules/ruling/ruling.module';
 import { SymbologyModule } from './modules/symbology/symbology.module';
 import { Symbology } from './modules/symbology/models/symbology.model';
 import { DataLoaderInterceptor } from './common/interceptors/dataloader.interceptor';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const depthLimit = require('graphql-depth-limit');
 
 @Global()
@@ -32,7 +34,7 @@ const depthLimit = require('graphql-depth-limit');
     }),
     WinstonModule.forRootAsync({
       useFactory: (config: ConfigService<EnvironmentVariables>) => {
-        let transports = [];
+        const transports = [];
 
         if (config.get('LOG_TRANSPORTS').includes('file')) {
           transports.push(
@@ -83,21 +85,12 @@ const depthLimit = require('graphql-depth-limit');
     SequelizeModule.forRootAsync({
       imports: [],
       useFactory: (config: ConfigService<EnvironmentVariables>) => {
-        let logger = new Logger('Sequelize');
-        let dialect: Dialect;
-        let dialectModule;
-
-        if (config.get('DB_URI').includes('sqlite')) {
-          dialect = 'sqlite';
-          dialectModule = require('sqlite3');
-        } else {
-          dialect = 'postgres';
-          dialectModule = require('pg');
-        }
+        const logger = new Logger('Sequelize');
+        // Sequelize loads the matching driver itself: sqlite3 or pg.
+        const dialect: Dialect = config.get('DB_URI').includes('sqlite') ? 'sqlite' : 'postgres';
 
         return {
           dialect,
-          dialectModule,
           uri: config.get('DB_URI'),
           synchronize: config.get('DB_SYNCHRONIZE'),
           benchmark: true,

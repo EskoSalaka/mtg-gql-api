@@ -11,7 +11,6 @@ import {
   ValidateIf,
   validateSync,
 } from 'class-validator';
-import { Dialect } from 'sequelize';
 
 export enum Environment {
   Development = 'development',
