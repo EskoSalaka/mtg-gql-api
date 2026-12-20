@@ -1,6 +1,8 @@
 import { Field, ObjectType } from '@nestjs/graphql';
 import { Column, DataType, DefaultScope, HasMany, Index, Model, Table } from 'sequelize-typescript';
 import { Optional } from 'sequelize';
+import { Type } from 'class-transformer';
+import { IsDate, IsString, IsUUID } from 'class-validator';
 import { Card } from 'src/modules/card/models/card.model';
 
 export interface RulingAttributes {
@@ -38,6 +40,7 @@ export class Ruling extends Model<RulingAttributes, RulingCreationAttributes> {
     type: DataType.UUID,
   })
   @Field(() => String)
+  @IsUUID()
   oracle_id: string;
 
   @Column({
@@ -46,6 +49,7 @@ export class Ruling extends Model<RulingAttributes, RulingCreationAttributes> {
   })
   @Index
   @Field(() => String)
+  @IsString()
   source: string;
 
   @Column({
@@ -54,6 +58,8 @@ export class Ruling extends Model<RulingAttributes, RulingCreationAttributes> {
   })
   @Index
   @Field(() => Date)
+  @Type(() => Date)
+  @IsDate()
   published_at: Date;
 
   @Column({
@@ -62,6 +68,7 @@ export class Ruling extends Model<RulingAttributes, RulingCreationAttributes> {
   })
   @Index
   @Field(() => String)
+  @IsString()
   comment: string;
 
   @HasMany(() => Card, {

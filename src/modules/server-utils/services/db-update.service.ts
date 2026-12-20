@@ -100,7 +100,7 @@ export class DBUpdateService {
         const sets = await this.toValidDTOs('sets', setsJSONData);
 
         this.logger.log('Inserting set data into database...');
-        await this.setModel.bulkCreate(sets as any, {
+        await this.setModel.bulkCreate(sets, {
           logging: false,
           transaction: tx,
           updateOnDuplicate: setUpdateFields,
@@ -119,7 +119,7 @@ export class DBUpdateService {
         for await (const batch of inBatches(cardItems, CARD_BATCH_SIZE)) {
           const cards = await this.toValidDTOs('cards', batch, cardCount);
 
-          await this.cardModel.bulkCreate(cards as any, {
+          await this.cardModel.bulkCreate(cards, {
             logging: false,
             updateOnDuplicate: cardUpdateFields,
             transaction: tx,
@@ -165,7 +165,7 @@ export class DBUpdateService {
         for await (const batch of inBatches(rulingItems, RULING_BATCH_SIZE)) {
           const rulings = await this.toValidDTOs('rulings', batch, rulingCount);
 
-          await this.rulingModel.bulkCreate(rulings as any, {
+          await this.rulingModel.bulkCreate(rulings, {
             logging: false,
             transaction: tx,
           });

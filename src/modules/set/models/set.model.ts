@@ -3,6 +3,16 @@ import { UUIDResolver } from 'graphql-scalars';
 import { Column, DataType, DefaultScope, HasMany, Model, Table } from 'sequelize-typescript';
 import { Card } from 'src/modules/card/models/card.model';
 import { SetType } from '../types/set.enums';
+import {
+  IsBoolean,
+  IsDateString,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUrl,
+  IsUUID,
+} from 'class-validator';
 import type { HasManyGetAssociationsMixin } from 'sequelize';
 
 export interface SetAttributes {
@@ -66,86 +76,115 @@ export class Set extends Model<SetAttributes, SetCreationAttributes> {
     type: DataType.UUID,
   })
   @Field(() => UUIDResolver)
+  @IsUUID()
   override id: string;
 
   @Column(DataType.STRING)
   @Field()
+  @IsString()
   object: string;
 
   @Column(DataType.STRING)
   @Field(() => String)
+  @IsString()
   code: string;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   mtgo_code: string | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   arena_code: string | null;
 
   @Column(DataType.INTEGER)
   @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
   tcgplayer_id: number | null;
 
   @Column(DataType.STRING)
   @Field()
+  @IsString()
   name: string;
 
   @Column(DataType.STRING)
   @Field(() => SetType)
+  @IsEnum(SetType)
   set_type: SetType;
 
   @Column(DataType.DATE)
   @Field(() => Date, { nullable: true })
+  @IsOptional()
+  @IsDateString() // Scryfall sends 'YYYY-MM-DD'; Sequelize stores it as a date
   released_at: Date | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   block_code: string | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   block: string | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   parent_set_code: string | null;
 
   @Column(DataType.INTEGER)
   @Field(() => Int)
+  @IsInt()
   card_count: number;
 
   @Column(DataType.INTEGER)
   @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
   printed_size: number | null;
 
   @Column(DataType.BOOLEAN)
   @Field()
+  @IsBoolean()
   digital: boolean;
 
   @Column(DataType.BOOLEAN)
   @Field()
+  @IsBoolean()
   foil_only: boolean;
 
   @Column(DataType.BOOLEAN)
   @Field()
+  @IsBoolean()
   nonfoil_only: boolean;
 
   @Column(DataType.STRING)
   @Field()
+  @IsUrl()
   scryfall_uri: string;
 
   @Column(DataType.STRING)
   @Field()
+  @IsUrl()
   uri: string;
 
   @Column(DataType.STRING)
   @Field()
+  @IsUrl()
   icon_svg_uri: string;
 
   @Column(DataType.STRING)
   @Field()
+  @IsUrl()
   search_uri: string;
 
   @HasMany(() => Card)
