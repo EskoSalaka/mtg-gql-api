@@ -70,6 +70,6 @@ export class Ruling extends Model<RulingAttributes, RulingCreationAttributes> {
     sourceKey: 'oracle_id',
     foreignKey: 'oracle_id',
   })
-  @Field(() => [Card], { nullable: true })
-  cards: Card[] | null;
+  @Field(() => [Card])
+  cards: Card[];
 }

@@ -275,7 +275,7 @@ type Ruling {
   source: String!
   published_at: DateTime!
   comment: String!
-  cards: [Card!]
+  cards: [Card!]!
 }
 
 """
@@ -416,8 +416,8 @@ type Card {
   security_stamp: SecurityStamp
   watermark: String
   preview: CardPreview
-  card_faces: [CardFace!]
-  rulings: [Ruling!]
+  card_faces: [CardFace!]!
+  rulings: [Ruling!]!
   prices_history: Price!
   prices: LatestPrice!
   set: Set!

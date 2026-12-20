@@ -584,8 +584,8 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
 
   // Associations
   @HasMany(() => CardFace)
-  @Field(() => [CardFace], { nullable: true })
-  card_faces: CardFace[] | null;
+  @Field(() => [CardFace])
+  card_faces: CardFace[];
 
   @HasMany(() => Ruling, {
     as: 'rulings',
@@ -593,8 +593,8 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
     sourceKey: 'oracle_id',
     foreignKey: 'oracle_id',
   })
-  @Field(() => [Ruling], { nullable: true })
-  rulings: Ruling[] | null;
+  @Field(() => [Ruling])
+  rulings: Ruling[];
 
   @HasMany(() => Price)
   @Field(() => Price)

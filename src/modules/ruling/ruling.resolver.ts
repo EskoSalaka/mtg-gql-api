@@ -67,7 +67,7 @@ export class RulingResolver {
     };
   }
 
-  @ResolveField(() => Card)
+  @ResolveField(() => [Card])
   async cards(
     @Parent() parent: Ruling,
     @SelectedFields(Card) cardFields: ModelField<Card>[],
@@ -101,6 +101,6 @@ export class RulingResolver {
       ],
     });
 
-    return ruling?.cards;
+    return ruling?.cards ?? [];
   }
 }

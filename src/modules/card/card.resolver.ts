@@ -101,7 +101,7 @@ export class CardResolver {
       return result;
     }
 
-    return { result, total_rows: options.count };
+    return { rows: result, total_rows: options.count };
   }
 
   @ResolveField(() => Set)
