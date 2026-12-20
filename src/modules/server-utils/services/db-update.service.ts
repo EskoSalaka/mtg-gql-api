@@ -22,84 +22,10 @@ import {
   readScryfallStream,
 } from '../utils/scryfall-data-reader';
 
-/**
- * Cards are validated and inserted this many at a time. Each card is a large row with prices and
- * faces, so the batch is kept small enough that memory use stays low.
- */
 const CARD_BATCH_SIZE = 1000;
-/** Rulings are small rows, so they go in larger batches. */
 const RULING_BATCH_SIZE = 5000;
-/** Card progress is logged each time this many more cards are in. */
 const PROGRESS_LOG_INTERVAL = 10000;
-/** At most this many invalid items are described in a ScryfallDataError message. */
 const MAX_DESCRIBED_INVALID_ITEMS = 5;
-
-/**
- * Scryfall data that failed validation. The message lists the first few invalid items, with
- * their position, id, name and what is wrong; `errors` holds class-validator's full result.
- */
-export class ScryfallDataError extends Error {
-  constructor(
-    readonly kind: keyof ScryfallDataDTO,
-    items: any[],
-    readonly errors: ValidationError[],
-    offset = 0,
-  ) {
-    // There is one error, for `kind`, with a child for each invalid item, keyed by its index.
-    const invalidItems = errors.flatMap((error) => error.children ?? []);
-    const described = invalidItems.slice(0, MAX_DESCRIBED_INVALID_ITEMS).map((itemError) => {
-      const index = Number(itemError.property);
-      const item = items[index];
-      const label = [item?.id, item?.name].filter(Boolean).join(' ');
-      const problems = describeValidationErrors(itemError.children ?? []);
-      return `  ${kind} #${offset + index + 1}${label ? ` (${label})` : ''}:\n${problems
-        .map((problem) => `    ${problem}`)
-        .join('\n')}`;
-    });
-    const more = invalidItems.length - described.length;
-
-    super(
-      `${invalidItems.length} invalid ${invalidItems.length === 1 ? 'entry' : 'entries'} in ${kind}:\n` +
-        described.join('\n') +
-        (more > 0 ? `\n  ...and ${more} more` : ''),
-    );
-    this.name = 'ScryfallDataError';
-  }
-}
-
-/** Flattens class-validator errors into lines like `card_faces[0].cmc: cmc must be a number`. */
-function describeValidationErrors(errors: ValidationError[], path = ''): string[] {
-  return errors.flatMap((error) => {
-    const property = /^\d+$/.test(error.property)
-      ? `${path}[${error.property}]`
-      : path
-        ? `${path}.${error.property}`
-        : error.property;
-    const own = Object.values(error.constraints ?? {}).map((message) => `${property}: ${message}`);
-    return [...own, ...describeValidationErrors(error.children ?? [], property)];
-  });
-}
-
-/**
- * Local Scryfall data files to use instead of downloading. Each is optional: data without a
- * file is downloaded from Scryfall. See readScryfallFile for the supported formats.
- */
-export interface DbUpdateFiles {
-  /** Bulk card data, e.g. Scryfall's default-cards-*.jsonl.gz */
-  cards?: string;
-  /** The /sets API response */
-  sets?: string;
-  /** Bulk rulings data, e.g. Scryfall's rulings-*.jsonl.gz */
-  rulings?: string;
-  /** The /symbology API response */
-  symbology?: string;
-}
-
-export interface DbUpdateOptions {
-  /** Which bulk card data to download when no cards file is given. */
-  bulkDataType?: ScryfallCardBulkDataType;
-  files?: DbUpdateFiles;
-}
 
 @Injectable()
 export class DBUpdateService {
@@ -162,8 +88,8 @@ export class DBUpdateService {
     };
 
     // Everything happens in one transaction, so invalid data anywhere rolls back the whole update.
-    // Cards and rulings are too many to hold in memory at once, so they are read, validated and
-    // inserted in batches.
+    // Things must be inserted in batches because of high memory usage. Its fine for loical computers
+    // but not for servers with limited memory.
     try {
       await this.db.transaction(async (tx) => {
         const setsJSONData = await this.loadData('set', files.sets, async () => {
@@ -230,19 +156,23 @@ export class DBUpdateService {
         const rulingItems = this.loadItems('rulings', files.rulings, () =>
           getDownloadUri('rulings'),
         );
+
         this.logger.log('Validating and inserting ruling data into database...');
+
         await this.rulingModel.truncate({ logging: false, transaction: tx });
         let rulingCount = 0;
+
         for await (const batch of inBatches(rulingItems, RULING_BATCH_SIZE)) {
           const rulings = await this.toValidDTOs('rulings', batch, rulingCount);
+
           await this.rulingModel.bulkCreate(rulings as any, {
             logging: false,
             transaction: tx,
           });
           rulingCount += rulings.length;
         }
-        this.logger.log(`Done inserting ${rulingCount} rulings...`);
 
+        this.logger.log(`Done inserting ${rulingCount} rulings...`);
         await this.updateSymbology(tx, files.symbology);
       });
     } catch (error) {
@@ -361,25 +291,73 @@ export class DBUpdateService {
   }
 }
 
-/** The kinds of Scryfall bulk data that hold cards. */
 export type ScryfallCardBulkDataType =
   | 'oracle_cards'
   | 'unique_artwork'
   | 'default_cards'
   | 'all_cards';
 
-/** An entry in Scryfall's bulk data index, https://api.scryfall.com/bulk-data */
 export interface IScryfallBulkData {
   object: 'bulk_data';
   id: string;
   uri: string;
-  /** A card type, or 'rulings', 'art_tags' or 'oracle_tags' */
   type: ScryfallCardBulkDataType | 'rulings' | 'art_tags' | 'oracle_tags';
   name: string;
   description: string;
-  /** The data as a gzipped JSON Lines file, one item per line */
   jsonl_download_uri: string;
-  /** Size of the gzipped file in bytes */
   compressed_size: number;
   updated_at: string;
+}
+
+export class ScryfallDataError extends Error {
+  constructor(
+    readonly kind: keyof ScryfallDataDTO,
+    items: any[],
+    readonly errors: ValidationError[],
+    offset = 0,
+  ) {
+    // There is one error, for `kind`, with a child for each invalid item, keyed by its index.
+    const invalidItems = errors.flatMap((error) => error.children ?? []);
+    const described = invalidItems.slice(0, MAX_DESCRIBED_INVALID_ITEMS).map((itemError) => {
+      const index = Number(itemError.property);
+      const item = items[index];
+      const label = [item?.id, item?.name].filter(Boolean).join(' ');
+      const problems = describeValidationErrors(itemError.children ?? []);
+      return `  ${kind} #${offset + index + 1}${label ? ` (${label})` : ''}:\n${problems
+        .map((problem) => `    ${problem}`)
+        .join('\n')}`;
+    });
+    const more = invalidItems.length - described.length;
+
+    super(
+      `${invalidItems.length} invalid ${invalidItems.length === 1 ? 'entry' : 'entries'} in ${kind}:\n` +
+        described.join('\n') +
+        (more > 0 ? `\n  ...and ${more} more` : ''),
+    );
+    this.name = 'ScryfallDataError';
+  }
+}
+
+function describeValidationErrors(errors: ValidationError[], path = ''): string[] {
+  return errors.flatMap((error) => {
+    const property = /^\d+$/.test(error.property)
+      ? `${path}[${error.property}]`
+      : path
+        ? `${path}.${error.property}`
+        : error.property;
+    const own = Object.values(error.constraints ?? {}).map((message) => `${property}: ${message}`);
+    return [...own, ...describeValidationErrors(error.children ?? [], property)];
+  });
+}
+
+export interface DbUpdateFiles {
+  cards?: string;
+  sets?: string;
+  rulings?: string;
+  symbology?: string;
+}
+
+export interface DbUpdateOptions {
+  bulkDataType?: ScryfallCardBulkDataType;
+  files?: DbUpdateFiles;
 }
