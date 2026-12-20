@@ -1,4 +1,4 @@
-import { Color, Language } from '../types/card.enums';
+import { Color, Finish, Language } from '../types/card.enums';
 import { CardFaceDTO } from './card-face.dto';
 import { Exclude, Expose, Transform, Type } from 'class-transformer';
 import {
@@ -296,8 +296,8 @@ export class CardDTO {
 
   @Expose()
   @IsOptional()
-  @IsString({ each: true })
-  finishes: string[] | null = null;
+  @IsEnum(Finish, { each: true })
+  finishes: Finish[] | null = null;
 
   @Expose()
   @IsOptional()
