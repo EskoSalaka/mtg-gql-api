@@ -7,8 +7,8 @@ import { LatestPrice } from './models/price.model';
 import { replaceKeysDeep } from './utils';
 import { Card } from './models/card.model';
 import { Sequelize } from 'sequelize-typescript';
-import { EntityNotFoundException } from 'src/common/exceptions/entity-not-found.exception';
-import { RandomCardGenerationException } from './exceptions/random-card-generation.exception';
+import { EntityNotFoundError } from 'src/common/types/errors.type';
+import { RandomCardGenerationError } from './types/random-card-generation-error.type';
 import type { ModelField } from 'src/common/decorators/selected-fields.decorator';
 
 /** The fields a card query selects from the card and each of its included models. */
@@ -29,7 +29,7 @@ export class CardService {
     private readonly sequelize: Sequelize,
   ) {}
 
-  async findone(id: string, fields: CardQueryFields) {
+  async findone(id: string, fields: CardQueryFields): Promise<Card | EntityNotFoundError> {
     let card = await this.cardModel.findByPk(id, {
       attributes: fields.cardFields,
       include: [
@@ -53,7 +53,7 @@ export class CardService {
     });
 
     if (!card) {
-      throw new EntityNotFoundException('Card', id);
+      return new EntityNotFoundError('Card', id);
     }
 
     return card;
@@ -118,7 +118,10 @@ export class CardService {
     return count;
   }
 
-  async findOneRandom(query: WhereQueryArgs, fields: CardQueryFields) {
+  async findOneRandom(
+    query: WhereQueryArgs,
+    fields: CardQueryFields,
+  ): Promise<Card | RandomCardGenerationError> {
     let result = await this.findAll(
       { limit: 1, where: query.where, order: this.sequelize.random(), page: 1 },
       fields,
@@ -126,7 +129,7 @@ export class CardService {
 
     if (result.length === 0) {
       this.logger.error('Failed to generate random card');
-      throw new RandomCardGenerationException();
+      return new RandomCardGenerationError();
     }
 
     return result[0];
@@ -137,8 +140,8 @@ export class CardService {
     allow_duplicates: boolean,
     query: WhereQueryArgs,
     fields: CardQueryFields,
-  ) {
-    let results;
+  ): Promise<Card[] | RandomCardGenerationError> {
+    let results: Array<Card | RandomCardGenerationError>;
 
     if (allow_duplicates) {
       results = await Promise.all(
@@ -155,12 +158,15 @@ export class CardService {
       );
     }
 
-    if (results.length < count) {
+    // With duplicates allowed, each pick can fail on its own
+    const cards = results.filter((result): result is Card => result instanceof Card);
+
+    if (cards.length < count) {
       this.logger.error('Failed to generate random cards');
-      throw new RandomCardGenerationException();
+      return new RandomCardGenerationError();
     }
 
-    return results;
+    return cards;
   }
 
   _toTopLevelAttributes(where: WhereQueryArgs['where']) {

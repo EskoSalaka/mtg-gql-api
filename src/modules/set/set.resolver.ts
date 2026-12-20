@@ -6,6 +6,7 @@ import { WhereQueryArgs } from 'src/common/types/default-query-args.type';
 import { SetHeaderList } from './types/set-header-list.type';
 import { CardList } from './types/card-list.type';
 import { SetService } from './set.service';
+import { SetResult } from './types/set-result.type';
 import { CardFace } from '../card/models/card-face.model';
 import { Ruling } from '../ruling/models/ruling.model';
 import { LatestPrice } from '../card/models/price.model';
@@ -14,8 +15,11 @@ import { LatestPrice } from '../card/models/price.model';
 export class SetResolver {
   constructor(private setService: SetService) {}
 
-  @Query(() => Set)
-  async set(@Args('id') id: string, @SelectedFields(Set) setFields: ModelField<Set>[]) {
+  @Query(() => SetResult)
+  async set(
+    @Args('id') id: string,
+    @SelectedFields(Set) setFields: ModelField<Set>[],
+  ): Promise<typeof SetResult> {
     return this.setService.findOne(id, { setFields });
   }
 

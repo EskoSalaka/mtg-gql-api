@@ -14,8 +14,11 @@ import type DataLoader from 'dataloader';
 import { SetLoader, SetLoaderKey } from '../set/dataloaders/set.loader';
 import { Loader } from 'src/common/interceptors/dataloader.interceptor';
 import { buildPaginatedListResult } from 'src/common/types/paginated-list-result.type';
-import { CardList } from '../set/types/card-list.type';
 import { RandomCardsOptionsInput } from './types/random-cards-options-input.type';
+import { CardResult } from './types/card-result.type';
+import { RandomCardResult } from './types/random-card-result.type';
+import { RandomCardsResult } from './types/random-cards-result.type';
+import { RandomCardGenerationError } from './types/random-card-generation-error.type';
 
 @Resolver(() => Card)
 export class CardResolver {
@@ -23,14 +26,14 @@ export class CardResolver {
 
   constructor(@Inject(CardService) private cardService: CardService) {}
 
-  @Query(() => Card)
+  @Query(() => CardResult)
   async card(
     @Args('id') id: string,
     @SelectedFields(Card) cardFields: ModelField<Card>[],
     @SelectedFields(CardFace, 'card_faces') cardFaceFields: ModelField<CardFace>[],
     @SelectedFields(Ruling, 'rulings') rulingFields: ModelField<Ruling>[],
     @SelectedFields(LatestPrice, 'prices') priceFields: ModelField<LatestPrice>[],
-  ) {
+  ): Promise<typeof CardResult> {
     return this.cardService.findone(id, {
       cardFields,
       cardFaceFields,
@@ -57,14 +60,14 @@ export class CardResolver {
     return buildPaginatedListResult(query, rows, count);
   }
 
-  @Query(() => Card)
+  @Query(() => RandomCardResult)
   async random_card(
     @Args() query: WhereQueryArgs,
     @SelectedFields(Card) cardFields: ModelField<Card>[],
     @SelectedFields(CardFace, 'card_faces') cardFaceFields: ModelField<CardFace>[],
     @SelectedFields(Ruling, 'rulings') rulingFields: ModelField<Ruling>[],
     @SelectedFields(LatestPrice, 'prices') priceFields: ModelField<LatestPrice>[],
-  ) {
+  ): Promise<typeof RandomCardResult> {
     return this.cardService.findOneRandom(query, {
       cardFields,
       cardFaceFields,
@@ -73,7 +76,7 @@ export class CardResolver {
     });
   }
 
-  @Query(() => CardList)
+  @Query(() => RandomCardsResult)
   async random_cards(
     @Args('options') options: RandomCardsOptionsInput,
     @Args() query: WhereQueryArgs,
@@ -81,8 +84,8 @@ export class CardResolver {
     @SelectedFields(CardFace, 'rows.card_faces') cardFaceFields: ModelField<CardFace>[],
     @SelectedFields(Ruling, 'rows.rulings') rulingFields: ModelField<Ruling>[],
     @SelectedFields(LatestPrice, 'rows.prices') priceFields: ModelField<LatestPrice>[],
-  ) {
-    let rows = await this.cardService.findManyRandom(
+  ): Promise<typeof RandomCardsResult> {
+    let result = await this.cardService.findManyRandom(
       options.count,
       options.allow_dulicates,
       query,
@@ -94,7 +97,11 @@ export class CardResolver {
       },
     );
 
-    return { rows, total_rows: options.count };
+    if (result instanceof RandomCardGenerationError) {
+      return result;
+    }
+
+    return { result, total_rows: options.count };
   }
 
   @ResolveField(() => Set)

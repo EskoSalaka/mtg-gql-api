@@ -9,7 +9,8 @@ import { CardFace } from '../card/models/card-face.model';
 import { LatestPrice } from '../card/models/price.model';
 import _ from 'lodash';
 import { DefaultQueryArgs } from 'src/common/types/default-query-args.type';
-import { EntityNotFoundException } from 'src/common/exceptions/entity-not-found.exception';
+import { EntityNotFoundError } from 'src/common/types/errors.type';
+import { RulingResult } from './types/ruling-result.type';
 
 @Resolver(() => Ruling)
 export class RulingResolver {
@@ -18,14 +19,17 @@ export class RulingResolver {
     private rulingModel: typeof Ruling,
   ) {}
 
-  @Query(() => Ruling)
-  async ruling(@Args('id') id: string, @SelectedFields(Ruling) rulingFields: ModelField<Ruling>[]) {
+  @Query(() => RulingResult)
+  async ruling(
+    @Args('id') id: string,
+    @SelectedFields(Ruling) rulingFields: ModelField<Ruling>[],
+  ): Promise<typeof RulingResult> {
     let ruling = await this.rulingModel.findByPk(id, {
       attributes: rulingFields,
     });
 
     if (!ruling) {
-      throw new EntityNotFoundException('Ruling', id);
+      return new EntityNotFoundError('Ruling', id);
     }
 
     return ruling;
