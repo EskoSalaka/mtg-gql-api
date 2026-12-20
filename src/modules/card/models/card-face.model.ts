@@ -84,7 +84,7 @@ export class CardFace extends Model<CardFaceAttributes, CardFaceCreationAttribut
   })
   @Field()
   @Index
-  id: string;
+  override id: string;
 
   @ForeignKey(() => Card)
   @PrimaryKey

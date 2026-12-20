@@ -31,7 +31,7 @@ export class Ruling extends Model<RulingAttributes, RulingCreationAttributes> {
     defaultValue: DataType.UUIDV4,
   })
   @Field(() => String)
-  id: string;
+  override id: string;
 
   @Index
   @Column({

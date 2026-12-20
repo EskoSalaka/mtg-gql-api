@@ -1,6 +1,7 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { UUIDResolver } from 'graphql-scalars';
 import { Column, DataType, DefaultScope, Model, Table } from 'sequelize-typescript';
+import type { Optional } from 'sequelize';
 import Color from 'src/modules/card/types/color.type';
 
 export interface SymbologyAttributes {
@@ -13,16 +14,16 @@ export interface SymbologyAttributes {
   transposable: boolean;
   represents_mana: boolean;
   appears_in_mana_costs: boolean;
-  mana_value: number;
+  mana_value: number | null;
   hybrid: boolean;
   phyrexian: boolean;
-  cmc: number;
+  cmc: number | null;
   funny: boolean;
   colors: Color[];
-  gatherer_alternates: string[];
+  gatherer_alternates: string[] | null;
 }
 
-export interface SymbologyCreationAttributes extends SymbologyAttributes {}
+export interface SymbologyCreationAttributes extends Optional<SymbologyAttributes, 'id'> {}
 
 @DefaultScope(() => ({
   attributes: ['id'],
@@ -36,7 +37,7 @@ export class Symbology extends Model<SymbologyAttributes, SymbologyCreationAttri
     defaultValue: DataType.UUIDV4,
   })
   @Field(() => UUIDResolver)
-  id: string;
+  override id: string;
 
   @Column({
     type: DataType.STRING,
@@ -90,7 +91,7 @@ export class Symbology extends Model<SymbologyAttributes, SymbologyCreationAttri
     type: DataType.INTEGER,
   })
   @Field(() => Int, { nullable: true })
-  mana_value: number;
+  mana_value: number | null;
 
   @Column({
     type: DataType.BOOLEAN,
@@ -108,7 +109,7 @@ export class Symbology extends Model<SymbologyAttributes, SymbologyCreationAttri
     type: DataType.INTEGER,
   })
   @Field(() => Int, { nullable: true })
-  cmc: number;
+  cmc: number | null;
 
   @Column({
     type: DataType.BOOLEAN,

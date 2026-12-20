@@ -8,18 +8,21 @@ import { UUIDResolver } from 'graphql-scalars';
 export interface PriceAttributes {
   id: string;
   card_id: string;
-  usd: string;
-  usd_foil: string;
-  usd_etched: string;
-  eur: string;
-  eur_foil: string;
-  eur_etched: string;
-  tix: string;
+  usd: string | null;
+  usd_foil: string | null;
+  usd_etched: string | null;
+  eur: string | null;
+  eur_foil: string | null;
+  eur_etched: string | null;
+  tix: string | null;
   created_at: Date;
   updated_at: Date;
 }
 
-export interface PriceCreationAttributes extends Optional<PriceAttributes, 'id'> {}
+export interface PriceCreationAttributes extends Optional<
+  PriceAttributes,
+  'id' | 'created_at' | 'updated_at'
+> {}
 
 export const priceUpdateFields: Array<keyof PriceAttributes> = [
   'usd',
@@ -43,7 +46,7 @@ export class Price extends Model<PriceAttributes, PriceCreationAttributes> {
     defaultValue: DataType.UUIDV4,
   })
   @Field()
-  id: string;
+  override id: string;
 
   @ForeignKey(() => Card)
   @Column({
@@ -127,5 +130,5 @@ export class LatestPrice extends Price {
     unique: true,
   })
   @Field(() => UUIDResolver)
-  card_id: string;
+  override card_id: string;
 }

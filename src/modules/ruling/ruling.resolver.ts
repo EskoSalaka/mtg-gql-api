@@ -101,6 +101,6 @@ export class RulingResolver {
       ],
     });
 
-    return ruling.cards;
+    return ruling?.cards;
   }
 }

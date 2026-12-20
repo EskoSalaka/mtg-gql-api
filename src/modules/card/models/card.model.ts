@@ -236,7 +236,7 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
     type: DataType.UUID,
   })
   @Field(() => UUIDResolver)
-  id: string;
+  override id: string;
 
   @Index
   @Column(DataType.STRING)

@@ -72,7 +72,7 @@ export class CardCatalogResolver {
 
     let types = _(result)
       .map((r) => {
-        let type = r.type_line.split(' — ')[0];
+        let type = r.type_line!.split(' — ')[0];
         if (type.includes('//')) {
           let sides = type.split('//');
           return sides.map((s) => s.trim());
@@ -101,7 +101,7 @@ export class CardCatalogResolver {
 
     let types = _(result)
       .map((r) => {
-        let type = r.type_line.split(' — ')[1];
+        let type = r.type_line!.split(' — ')[1];
 
         if (type) {
           if (type.includes('//')) {
@@ -111,8 +111,9 @@ export class CardCatalogResolver {
             return [type.trim()];
           }
         }
+
+        return [];
       })
-      .filter(Boolean)
       .flatten()
       .uniq()
       .value();

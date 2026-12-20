@@ -36,7 +36,7 @@ export class CardDTO {
   @ValidateNested({ each: true })
   @Type(() => CardFaceDTO)
   @Transform(({ value, obj }) =>
-    value.map((v, i) => {
+    value.map((v: CardFaceDTO, i: number) => {
       v.card_id = obj.id;
       v.id = `${obj.id}-${i}`;
 

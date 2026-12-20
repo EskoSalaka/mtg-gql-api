@@ -125,7 +125,8 @@ export async function* parseJsonLines(
     try {
       item = JSON.parse(line);
     } catch (error) {
-      throw new Error(`Invalid JSON on line ${lineNumber} of ${source}: ${error.message}`);
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`Invalid JSON on line ${lineNumber} of ${source}: ${reason}`);
     }
     yield item;
   }

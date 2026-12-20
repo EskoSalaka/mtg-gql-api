@@ -66,7 +66,7 @@ export class Set extends Model<SetAttributes, SetCreationAttributes> {
     type: DataType.UUID,
   })
   @Field(() => UUIDResolver)
-  id: string;
+  override id: string;
 
   @Column(DataType.STRING)
   @Field()

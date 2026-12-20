@@ -18,7 +18,9 @@ export class SymbologyResolver {
     @Args() query: WhereQueryArgs,
     @SelectedFields(Symbology, 'rows') symbologyFields: ModelField<Symbology>[],
   ) {
-    let topLevelSymbologyAttrMap = Object.keys(Symbology.getAttributes()).reduce((acc, key) => {
+    let topLevelSymbologyAttrMap = Object.keys(Symbology.getAttributes()).reduce<
+      Record<string, string>
+    >((acc, key) => {
       acc[key] = `$Symbology.${key}$`;
       return acc;
     }, {});

@@ -170,19 +170,29 @@ export class CardService {
   }
 
   _toTopLevelAttributes(where: WhereQueryArgs['where']) {
-    let topLevelCardAttrMap = Object.keys(Card.getAttributes()).reduce((acc, key) => {
-      acc[key] = `$Card.${key}$`;
-      return acc;
-    }, {});
-    let topLevelCardFaceAttrMap = Object.keys(CardFace.getAttributes()).reduce((acc, key) => {
+    let topLevelCardAttrMap = Object.keys(Card.getAttributes()).reduce<Record<string, string>>(
+      (acc, key) => {
+        acc[key] = `$Card.${key}$`;
+        return acc;
+      },
+      {},
+    );
+    let topLevelCardFaceAttrMap = Object.keys(CardFace.getAttributes()).reduce<
+      Record<string, string>
+    >((acc, key) => {
       acc['card_faces_' + key] = `$card_faces.${key}$`;
       return acc;
     }, {});
-    let topLevelRulingAttrMap = Object.keys(Ruling.getAttributes()).reduce((acc, key) => {
-      acc['rulings_' + key] = `$rulings.${key}$`;
-      return acc;
-    }, {});
-    let topLevelPriceAttrMap = Object.keys(LatestPrice.getAttributes()).reduce((acc, key) => {
+    let topLevelRulingAttrMap = Object.keys(Ruling.getAttributes()).reduce<Record<string, string>>(
+      (acc, key) => {
+        acc['rulings_' + key] = `$rulings.${key}$`;
+        return acc;
+      },
+      {},
+    );
+    let topLevelPriceAttrMap = Object.keys(LatestPrice.getAttributes()).reduce<
+      Record<string, string>
+    >((acc, key) => {
       acc['prices_' + key] = `$prices.${key}$`;
       return acc;
     }, {});
