@@ -1,9 +1,9 @@
 import { Expose, Type } from 'class-transformer';
 import { IsArray, IsOptional, ValidateNested } from 'class-validator';
-import { CardDTO } from 'src/modules/card/DTO/card.dto';
-import { RulingDTO } from 'src/modules/ruling/DTO/ruling.dto';
-import { SetDTO } from 'src/modules/set/DTO/set.dto';
-import { SymbologyDTO } from 'src/modules/symbology/DTO/symbology.dto';
+import { CardDTO } from './card.dto';
+import { RulingDTO } from './ruling.dto';
+import { SetDTO } from './set.dto';
+import { SymbologyDTO } from './symbology.dto';
 
 export class ScryfallDataDTO {
   @Expose()

@@ -1,10 +1,13 @@
-import { Query, Resolver } from '@nestjs/graphql';
-import { Card } from './models/card.model';
+import { ObjectType, Query, Resolver } from '@nestjs/graphql';
+import { Card } from '../models/card.model';
 import { InjectModel } from '@nestjs/sequelize';
 import _ from 'lodash';
 import { Logger } from '@nestjs/common';
-import { CatalogResult } from 'src/common/types/catalog-result.type';
+import { ListResult } from 'src/common/types/list-result.type';
 import { Op, Sequelize } from 'sequelize';
+
+@ObjectType()
+class CatalogResult extends ListResult(String) {}
 
 @Resolver()
 export class CardCatalogResolver {
@@ -16,7 +19,7 @@ export class CardCatalogResolver {
 
   @Query(() => CatalogResult)
   async card_names() {
-    let result = await this.cardModel.unscoped().findAndCountAll({
+    const result = await this.cardModel.unscoped().findAndCountAll({
       distinct: true,
       col: 'name',
       attributes: [[Sequelize.literal('DISTINCT name'), 'name']],
@@ -28,7 +31,7 @@ export class CardCatalogResolver {
 
   @Query(() => CatalogResult)
   async card_watermarks() {
-    let result = await this.cardModel.unscoped().findAndCountAll({
+    const result = await this.cardModel.unscoped().findAndCountAll({
       distinct: true,
       col: 'watermark',
       attributes: [[Sequelize.literal('DISTINCT watermark'), 'watermark']],
@@ -45,7 +48,7 @@ export class CardCatalogResolver {
 
   @Query(() => CatalogResult)
   async card_artist_names() {
-    let result = await this.cardModel.unscoped().findAndCountAll({
+    const result = await this.cardModel.unscoped().findAndCountAll({
       distinct: true,
       col: 'artist',
       attributes: [[Sequelize.literal('DISTINCT artist'), 'artist']],
@@ -60,7 +63,7 @@ export class CardCatalogResolver {
 
   @Query(() => CatalogResult)
   async card_full_basic_types() {
-    let result = await this.cardModel.unscoped().findAll({
+    const result = await this.cardModel.unscoped().findAll({
       attributes: [[Sequelize.literal('DISTINCT type_line'), 'type_line']],
       order: [['type_line', 'ASC']],
       where: {
@@ -70,11 +73,11 @@ export class CardCatalogResolver {
       },
     });
 
-    let types = _(result)
+    const types = _(result)
       .map((r) => {
-        let type = r.type_line!.split(' — ')[0];
+        const type = r.type_line!.split(' — ')[0];
         if (type.includes('//')) {
-          let sides = type.split('//');
+          const sides = type.split('//');
           return sides.map((s) => s.trim());
         } else {
           return [type.trim()];
@@ -89,7 +92,7 @@ export class CardCatalogResolver {
 
   @Query(() => CatalogResult)
   async card_full_types() {
-    let result = await this.cardModel.unscoped().findAll({
+    const result = await this.cardModel.unscoped().findAll({
       attributes: [[Sequelize.literal('DISTINCT type_line'), 'type_line']],
       order: [['type_line', 'ASC']],
       where: {
@@ -99,13 +102,13 @@ export class CardCatalogResolver {
       },
     });
 
-    let types = _(result)
+    const types = _(result)
       .map((r) => {
-        let type = r.type_line!.split(' — ')[1];
+        const type = r.type_line!.split(' — ')[1];
 
         if (type) {
           if (type.includes('//')) {
-            let sides = type.split('//');
+            const sides = type.split('//');
             return sides.map((s) => s.trim());
           } else {
             return [type.trim()];
@@ -123,7 +126,7 @@ export class CardCatalogResolver {
 
   @Query(() => CatalogResult)
   async card_powers() {
-    let result = await this.cardModel.unscoped().findAndCountAll({
+    const result = await this.cardModel.unscoped().findAndCountAll({
       distinct: true,
       col: 'power',
       attributes: [[Sequelize.literal('DISTINCT power'), 'power']],
@@ -140,7 +143,7 @@ export class CardCatalogResolver {
 
   @Query(() => CatalogResult)
   async card_toughnesses() {
-    let result = await this.cardModel.unscoped().findAndCountAll({
+    const result = await this.cardModel.unscoped().findAndCountAll({
       distinct: true,
       col: 'toughness',
       attributes: [[Sequelize.literal('DISTINCT toughness'), 'toughness']],
@@ -157,7 +160,7 @@ export class CardCatalogResolver {
 
   @Query(() => CatalogResult)
   async card_loyalties() {
-    let result = await this.cardModel.unscoped().findAndCountAll({
+    const result = await this.cardModel.unscoped().findAndCountAll({
       distinct: true,
       col: 'loyalty',
       attributes: [[Sequelize.literal('DISTINCT loyalty'), 'loyalty']],

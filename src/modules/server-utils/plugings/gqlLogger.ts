@@ -12,7 +12,7 @@ export class GQLReqLoggingPlugin implements ApolloServerPlugin {
   private logger = new Logger('REQ');
 
   async requestDidStart(requestContext: GraphQLRequestContext<BaseContext>) {
-    let logger = this.logger;
+    const logger = this.logger;
 
     if (requestContext.request.operationName !== 'IntrospectionQuery') {
       logger.debug(

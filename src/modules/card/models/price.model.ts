@@ -4,6 +4,7 @@ import { Column, DataType, DefaultScope, ForeignKey, Model, Table } from 'sequel
 import { Optional } from 'sequelize';
 import { Card } from './card.model';
 import { UUIDResolver } from 'graphql-scalars';
+import { IsOptional, IsString, IsUUID } from 'class-validator';
 
 export interface PriceAttributes {
   id: string;
@@ -15,8 +16,8 @@ export interface PriceAttributes {
   eur_foil: string | null;
   eur_etched: string | null;
   tix: string | null;
-  created_at: Date;
-  updated_at: Date;
+  created_at: Date | null;
+  updated_at: Date | null;
 }
 
 export interface PriceCreationAttributes extends Optional<
@@ -54,6 +55,7 @@ export class Price extends Model<PriceAttributes, PriceCreationAttributes> {
     allowNull: false,
   })
   @Field(() => UUIDResolver)
+  @IsUUID()
   card_id: string;
 
   @Column({
@@ -61,6 +63,8 @@ export class Price extends Model<PriceAttributes, PriceCreationAttributes> {
     allowNull: true,
   })
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   usd: string | null;
 
   @Column({
@@ -68,6 +72,8 @@ export class Price extends Model<PriceAttributes, PriceCreationAttributes> {
     allowNull: true,
   })
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   usd_foil: string | null;
 
   @Column({
@@ -75,6 +81,8 @@ export class Price extends Model<PriceAttributes, PriceCreationAttributes> {
     allowNull: true,
   })
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   usd_etched: string | null;
 
   @Column({
@@ -82,6 +90,8 @@ export class Price extends Model<PriceAttributes, PriceCreationAttributes> {
     allowNull: true,
   })
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   eur: string | null;
 
   @Column({
@@ -89,6 +99,8 @@ export class Price extends Model<PriceAttributes, PriceCreationAttributes> {
     allowNull: true,
   })
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   eur_foil: string | null;
 
   @Column({
@@ -96,6 +108,8 @@ export class Price extends Model<PriceAttributes, PriceCreationAttributes> {
     allowNull: true,
   })
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   eur_etched: string | null;
 
   @Column({
@@ -103,6 +117,8 @@ export class Price extends Model<PriceAttributes, PriceCreationAttributes> {
     allowNull: true,
   })
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   tix: string | null;
 
   @Field(() => Date, { nullable: true })
@@ -110,14 +126,14 @@ export class Price extends Model<PriceAttributes, PriceCreationAttributes> {
     type: DataType.DATE,
     allowNull: true,
   })
-  created_at: Date;
+  created_at: Date | null;
 
   @Field(() => Date, { nullable: true })
   @Column({
     type: DataType.DATE,
     allowNull: true,
   })
-  updated_at: Date;
+  updated_at: Date | null;
 }
 
 @Table({ tableName: 'LatestPrices', underscored: true, timestamps: true })

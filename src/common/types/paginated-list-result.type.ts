@@ -17,9 +17,9 @@ export function PaginatedListResult<T>(ItemType: Type<T>) {
 }
 
 export function buildPaginatedListResult<T>(query: PaginationArgs, rows: Array<T>, count: number) {
-  let total_pages = Math.ceil(count / query.limit);
+  const total_pages = Math.ceil(count / query.limit);
 
-  let page_info: PageInfo = {
+  const page_info: PageInfo = {
     limit: query.limit,
     page: query.page,
     has_more: query.page < total_pages,

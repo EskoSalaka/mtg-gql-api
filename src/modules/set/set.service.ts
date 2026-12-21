@@ -14,7 +14,7 @@ export class SetService {
     id: string,
     fields?: { setFields: ModelField<Set>[] },
   ): Promise<Set | EntityNotFoundError> {
-    let result = await this.setModel.findByPk(id, {
+    const result = await this.setModel.findByPk(id, {
       attributes: fields?.setFields,
     });
 

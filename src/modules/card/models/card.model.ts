@@ -10,25 +10,27 @@ import {
   Model,
   Table,
 } from 'sequelize-typescript';
-import Color from '../types/color.type';
-import ManaType from '../types/mana-type.type';
-import Game from '../types/game.type';
-import GameChangerCategory from '../types/game-changer-category.type';
-import Rarity from '../types/rarity.type';
-import BorderColor from '../types/border-color.type';
-import ImageStatus from '../types/image-status.type';
-import SecurityStamp from '../types/security-stamp.type';
-import Finish from '../types/finish.type';
-import SetType from 'src/modules/set/types/set-type.type';
+import {
+  BorderColor,
+  Color,
+  Finish,
+  Frame,
+  FrameEffect,
+  Game,
+  GameChangerCategory,
+  ImageStatus,
+  Language,
+  Layout,
+  ManaType,
+  Rarity,
+  SecurityStamp,
+} from '../types/card.enums';
+import { SetType } from 'src/modules/set/types/set.enums';
 import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
 import { URLResolver, UUIDResolver } from 'graphql-scalars';
-import Language from '../types/language.type';
 import { CardImagery } from '../types/card-imagery.type';
 import { CardFace } from './card-face.model';
 import { Set } from 'src/modules/set/models/set.model';
-import Layout from '../types/layout.type';
-import Frame from '../types/frame.type';
-import FrameEffect from '../types/frame-effect.type';
 import { Legalities } from '../types/legalities.type';
 import { RelatedCardInfo } from '../types/related-object.type';
 import { Ruling } from '../../ruling/models/ruling.model';
@@ -36,11 +38,26 @@ import { LatestPrice, Price } from './price.model';
 import { CardPreview } from '../types/card-preview.type';
 import { CardRelatedUris } from '../types/card-related-uris.type';
 import { CardPurchaseUris } from '../types/card-purchase-uris.type';
+import { Type } from 'class-transformer';
+import {
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsDefined,
+  IsEnum,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUrl,
+  IsUUID,
+  ValidateNested,
+} from 'class-validator';
 
 export interface CardAttributes {
   //Core Card Fields
   id: string;
-  lang: Language;
+  lang: Language | null;
   arena_id: number | null;
   mtgo_id: number | null;
   mtgo_foil_id: number | null;
@@ -50,15 +67,15 @@ export interface CardAttributes {
   tcgplayer_etched_id: number | null;
   cardmarket_id: number | null;
   object: string;
-  layout: string;
+  layout: Layout;
   oracle_id: string | null;
-  prints_search_uri: string;
-  rulings_uri: string;
+  prints_search_uri: string | null;
+  rulings_uri: string | null;
   scryfall_uri: string;
   uri: string;
 
   //Gameplay Fields
-  all_parts: any | null;
+  all_parts: RelatedCardInfo[] | null;
   cmc: number | null;
   color_identity: Color[];
   color_indicator: Color[] | null;
@@ -69,7 +86,7 @@ export interface CardAttributes {
   game_changer_category: GameChangerCategory | null;
   hand_modifier: string | null;
   keywords: string[];
-  legalities: Legalities;
+  legalities: Legalities | null;
   life_modifier: string | null;
   loyalty: string | null;
   mana_cost: string | null;
@@ -95,8 +112,8 @@ export interface CardAttributes {
   finishes: Finish[] | null;
   flavor_name: string | null;
   flavor_text: string | null;
-  frame_effects: string[] | null;
-  frame: string;
+  frame_effects: FrameEffect[] | null;
+  frame: Frame;
   full_art: boolean;
   games: Game[] | null;
   highres_image: boolean;
@@ -104,7 +121,6 @@ export interface CardAttributes {
   image_status: ImageStatus;
   image_uris: CardImagery | null;
   oversized: boolean;
-  prices: Price;
   printed_name: string | null;
   printed_text: string | null;
   printed_type_line: string | null;
@@ -236,350 +252,504 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
     type: DataType.UUID,
   })
   @Field(() => UUIDResolver)
+  @IsUUID()
   override id: string;
 
   @Index
   @Column(DataType.STRING)
   @Field(() => Language, { nullable: true })
-  lang: Language;
+  @IsEnum(Language)
+  lang: Language | null;
 
   @Column(DataType.INTEGER)
   @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
   arena_id: number | null;
 
   @Column(DataType.INTEGER)
   @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
   mtgo_id: number | null;
 
   @Column(DataType.INTEGER)
   @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
   mtgo_foil_id: number | null;
 
   @Column(DataType.JSONB)
   @Field(() => [Int], { nullable: true })
+  @IsOptional()
+  @IsArray()
+  @IsInt({ each: true })
   multiverse_ids: number[] | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   resource_id: string | null;
 
   @Column(DataType.INTEGER)
   @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
   tcgplayer_id: number | null;
 
   @Column(DataType.INTEGER)
   @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
   tcgplayer_etched_id: number | null;
 
   @Column(DataType.INTEGER)
   @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
   cardmarket_id: number | null;
 
   @Column(DataType.STRING)
   @Field()
+  @IsString()
   object: string;
 
   @Column(DataType.STRING)
   @Field(() => Layout)
-  layout: string;
+  @IsEnum(Layout)
+  layout: Layout;
 
   @Index
   @Column({ type: DataType.UUID, allowNull: true })
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsUUID()
   oracle_id: string | null;
 
   @Column(DataType.STRING)
   @Field(() => URLResolver, { nullable: true })
-  prints_search_uri: string;
+  @IsUrl()
+  prints_search_uri: string | null;
 
   @Column(DataType.STRING)
   @Field(() => URLResolver, { nullable: true })
-  rulings_uri: string;
+  @IsUrl()
+  rulings_uri: string | null;
 
   @Column(DataType.STRING)
   @Field(() => URLResolver)
+  @IsUrl()
   scryfall_uri: string;
 
   @Column(DataType.STRING)
   @Field(() => URLResolver)
+  @IsUrl()
   uri: string;
 
   //Gameplay Fields
   @Column(DataType.JSONB)
   @Field(() => [RelatedCardInfo], { nullable: true })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RelatedCardInfo)
   all_parts: RelatedCardInfo[] | null;
 
   @Column(DataType.DECIMAL)
   @Field(() => Float, { nullable: true })
+  @IsOptional()
+  @IsNumber()
   cmc: number | null;
 
   @Column(DataType.JSONB)
   @Field(() => [Color])
+  @IsArray()
+  @IsEnum(Color, { each: true })
   color_identity: Color[];
 
   @Column(DataType.JSONB)
   @Field(() => [Color], { nullable: true })
+  @IsOptional()
+  @IsArray()
+  @IsEnum(Color, { each: true })
   color_indicator: Color[] | null;
 
   @Column(DataType.JSONB)
   @Index
   @Field(() => [Color], { nullable: true })
+  @IsOptional()
+  @IsArray()
+  @IsEnum(Color, { each: true })
   colors: Color[] | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   defense: string | null;
 
   @Column(DataType.INTEGER)
   @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
   edhrec_rank: number | null;
 
   @Column(DataType.BOOLEAN)
   @Field(() => Boolean, { nullable: true })
+  @IsOptional()
+  @IsBoolean()
   game_changer: boolean | null;
 
   @Column(DataType.STRING)
   @Field(() => GameChangerCategory, { nullable: true })
+  @IsOptional()
+  @IsEnum(GameChangerCategory)
   game_changer_category: GameChangerCategory | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   hand_modifier: string | null;
 
   @Column(DataType.JSONB)
   @Field(() => [String])
+  @IsArray()
+  @IsString({ each: true })
   keywords: string[];
 
   @Column(DataType.JSONB)
   @Field(() => Legalities, { nullable: true })
-  legalities: Legalities;
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => Legalities)
+  legalities: Legalities | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   life_modifier: string | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   loyalty: string | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   mana_cost: string | null;
 
   @Column(DataType.STRING)
   @Index
   @Field()
+  @IsString()
   name: string;
 
   @Column(DataType.TEXT('long'))
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   oracle_text: string | null;
 
   @Column(DataType.INTEGER)
   @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
   penny_rank: number | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   power: string | null;
 
   // Note, that this is not a Color, it also includes Colorless and the special {T} symbol.
   @Column(DataType.JSONB)
   @Field(() => [ManaType], { nullable: true })
+  @IsOptional()
+  @IsArray()
+  @IsEnum(ManaType, { each: true })
   produced_mana: ManaType[] | null;
 
   @Column(DataType.BOOLEAN)
   @Field()
+  @IsBoolean()
   reserved: boolean;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   toughness: string | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   type_line: string | null;
 
   //Print Fields
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   artist: string | null;
 
   @Column(DataType.JSONB)
   @Field(() => [String], { nullable: true })
+  @IsOptional()
+  @IsArray()
+  @IsUUID('all', { each: true })
   artist_ids: string[] | null;
 
   @Column(DataType.JSONB)
   @Field(() => [Int], { nullable: true })
+  @IsOptional()
+  @IsArray()
+  @IsInt({ each: true })
   attraction_lights: number[] | null;
 
   @Column(DataType.BOOLEAN)
   @Field()
+  @IsBoolean()
   booster: boolean;
 
   @Column(DataType.STRING)
   @Field(() => BorderColor)
+  @IsEnum(BorderColor)
   border_color: BorderColor;
 
   @Column(DataType.UUID)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsUUID()
   card_back_id: string | null;
 
   @Column(DataType.STRING)
   @Field()
+  @IsString()
   collector_number: string;
 
   @Column(DataType.BOOLEAN)
   @Field(() => Boolean, { nullable: true })
+  @IsOptional()
+  @IsBoolean()
   content_warning: boolean | null;
 
   @Column(DataType.BOOLEAN)
   @Field()
+  @IsBoolean()
   digital: boolean;
 
   @Column(DataType.JSONB)
   @Field(() => [Finish], { nullable: true })
+  @IsOptional()
+  @IsArray()
+  @IsEnum(Finish, { each: true })
   finishes: Finish[] | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   flavor_name: string | null;
 
   @Column(DataType.TEXT('long'))
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   flavor_text: string | null;
 
   @Column(DataType.JSONB)
   @Field(() => [FrameEffect], { nullable: true })
-  frame_effects: string[] | null;
+  @IsOptional()
+  @IsArray()
+  @IsEnum(FrameEffect, { each: true })
+  frame_effects: FrameEffect[] | null;
 
   @Column(DataType.STRING)
   @Field(() => Frame)
-  frame: string;
+  @IsEnum(Frame)
+  frame: Frame;
 
   @Column(DataType.BOOLEAN)
   @Field()
+  @IsBoolean()
   full_art: boolean;
 
   @Column(DataType.JSONB)
   @Field(() => [Game], { nullable: true })
+  @IsOptional()
+  @IsArray()
+  @IsEnum(Game, { each: true })
   games: Game[] | null;
 
   @Column(DataType.BOOLEAN)
   @Field()
+  @IsBoolean()
   highres_image: boolean;
 
   @Column(DataType.UUID)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsUUID()
   illustration_id: string | null;
 
   @Column(DataType.STRING)
   @Field(() => ImageStatus)
+  @IsEnum(ImageStatus)
   image_status: ImageStatus;
 
   @Column(DataType.JSONB)
   @Field(() => CardImagery, { nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CardImagery)
   image_uris: CardImagery | null;
 
   @Column(DataType.BOOLEAN)
   @Field()
+  @IsBoolean()
   oversized: boolean;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   printed_name: string | null;
 
   @Column(DataType.TEXT('long'))
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   printed_text: string | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   printed_type_line: string | null;
 
   @Column(DataType.BOOLEAN)
   @Field()
+  @IsBoolean()
   promo: boolean;
 
   @Column(DataType.JSONB)
   @Field(() => [String], { nullable: true })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
   promo_types: string[] | null;
 
   @Column(DataType.JSONB)
   @Field(() => CardPurchaseUris, { nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CardPurchaseUris)
   purchase_uris: CardPurchaseUris | null;
 
   @Column(DataType.STRING)
   @Field(() => Rarity)
+  @IsEnum(Rarity)
   rarity: Rarity;
 
   @Column(DataType.JSONB)
   @Field(() => CardRelatedUris, { nullable: true })
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => CardRelatedUris)
   related_uris: CardRelatedUris | null;
 
   @Column(DataType.DATE)
   @Field()
+  @IsDateString() // Scryfall sends 'YYYY-MM-DD'; Sequelize stores it as a date
   released_at: Date;
 
   @Column(DataType.BOOLEAN)
   @Field()
+  @IsBoolean()
   reprint: boolean;
 
   @Column(DataType.STRING)
   @Field(() => URLResolver)
+  @IsUrl()
   scryfall_set_uri: string;
 
   @Column(DataType.STRING)
   @Field()
+  @IsString()
   set_name: string;
 
   @Column(DataType.STRING)
   @Field(() => URLResolver)
+  @IsUrl()
   set_search_uri: string;
 
   @Column(DataType.STRING)
   @Field(() => SetType)
+  @IsEnum(SetType)
   set_type: SetType;
 
   @Column(DataType.STRING)
   @Field()
+  @IsUrl()
   set_uri: string;
 
   @Column(DataType.STRING)
   @Field()
+  @IsString() // Scryfall calls it `set`, see CardDTO
   set_code: string;
 
   @Column(DataType.UUID)
   @ForeignKey(() => Set)
   @Field(() => UUIDResolver)
+  @IsUUID()
   set_id: string;
 
   @Column(DataType.BOOLEAN)
   @Field()
+  @IsBoolean()
   story_spotlight: boolean;
 
   @Column(DataType.BOOLEAN)
   @Field()
+  @IsBoolean()
   textless: boolean;
 
   @Column(DataType.BOOLEAN)
   @Field()
+  @IsBoolean()
   variation: boolean;
 
   @Column(DataType.UUID)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsUUID()
   variation_of: string | null;
 
   @Column(DataType.STRING)
   @Field(() => SecurityStamp, { nullable: true })
+  @IsOptional()
+  @IsEnum(SecurityStamp)
   security_stamp: SecurityStamp | null;
 
   @Column(DataType.STRING)
   @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
   watermark: string | null;
 
   @Column(DataType.JSONB)
   @Field(() => CardPreview, { nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CardPreview)
   preview: CardPreview | null;
 
   // Associations

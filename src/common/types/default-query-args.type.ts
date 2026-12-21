@@ -23,16 +23,16 @@ export function DefaultQueryArgs<W extends WhereInput, O extends OrderInput>(
 ) {
   @ArgsType()
   abstract class QueryArgs implements PaginationArgs {
-    @Field(() => Int, { nullable: true, defaultValue: 100 })
+    @Field(() => Int, { defaultValue: 100 })
     @Allow()
     @Min(1)
     @Max(100)
     limit: number;
 
-    @Field(() => Int, { nullable: true, defaultValue: 1 })
+    @Field(() => Int, { defaultValue: 1 })
     @Allow()
     @Min(1)
-    page: number = 1;
+    page: number;
 
     @Field(() => whereType, { nullable: true })
     @Allow()
