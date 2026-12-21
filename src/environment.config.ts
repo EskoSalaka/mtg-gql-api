@@ -8,6 +8,7 @@ import {
   IsString,
   Max,
   Min,
+  MinLength,
   ValidateIf,
   validateSync,
 } from 'class-validator';
@@ -112,6 +113,25 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   DB_URI: string = 'sqlite:./data/database.sqlite';
+
+  // Authentication
+  @Expose()
+  @ValidateIf((o) => o.NODE_ENV === Environment.Production || o.JWT_SECRET !== undefined)
+  @IsString()
+  @MinLength(32)
+  JWT_SECRET?: string; // Signs the access tokens. Required in production; elsewhere a random one is made at startup
+
+  @Expose()
+  @IsNumber()
+  @Min(60)
+  @Transform(({ value }) => parseInt(value))
+  ACCESS_TOKEN_TTL: number = 15 * 60; // Seconds
+
+  @Expose()
+  @IsNumber()
+  @Min(60)
+  @Transform(({ value }) => parseInt(value))
+  REFRESH_TOKEN_TTL: number = 30 * 24 * 60 * 60; // Seconds
 }
 
 export function validateEnvironment(config: Record<string, unknown>) {

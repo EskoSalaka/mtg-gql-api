@@ -1,7 +1,7 @@
 import { Global, Logger, Module, ValidationPipe } from '@nestjs/common';
 import { SequelizeModule } from '@nestjs/sequelize';
 import * as path from 'path';
-import { ApolloDriver } from '@nestjs/apollo';
+import { ApolloDriver, type ApolloDriverConfig } from '@nestjs/apollo';
 import { GraphQLModule } from '@nestjs/graphql';
 import { SetModule } from './modules/set/set.module';
 import { ServerUtilsModule } from './modules/server-utils/server-utils.module';
@@ -21,6 +21,12 @@ import { RulingModule } from './modules/ruling/ruling.module';
 import { SymbologyModule } from './modules/symbology/symbology.module';
 import { Symbology } from './modules/symbology/models/symbology.model';
 import { DataLoaderInterceptor } from './common/interceptors/dataloader.interceptor';
+import { UserModule } from './modules/user/user.module';
+import { User } from './modules/user/models/user.model';
+import { AuthModule } from './modules/auth/auth.module';
+import { RefreshToken } from './modules/auth/models/refresh-token.model';
+import { addAuthDirective } from './modules/auth/auth.directive';
+import { writeSchemaFile } from './common/schema-file';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const depthLimit = require('graphql-depth-limit');
@@ -99,18 +105,27 @@ const depthLimit = require('graphql-depth-limit');
             logger.verbose('Benchmark: ' + timimgs + 'ms');
           },
           autoLoadModels: true,
-          models: [Card, CardFace, Set, Ruling, Price, LatestPrice, Symbology],
+          models: [Card, CardFace, Set, Ruling, Price, LatestPrice, Symbology, User, RefreshToken],
           repositoryMode: false,
           ssl: true,
         };
       },
       inject: [ConfigService],
     }),
-    GraphQLModule.forRootAsync({
+    GraphQLModule.forRootAsync<ApolloDriverConfig>({
       driver: ApolloDriver,
       imports: [],
       useFactory: async (config: ConfigService<EnvironmentVariables>) => ({
-        autoSchemaFile: path.join(process.cwd(), 'src/schema.gql'),
+        // Built in memory, and written by transformSchema with the applied directives
+        autoSchemaFile: true,
+        transformSchema: async (schema) => {
+          const schemaWithAuth = addAuthDirective(schema);
+          await writeSchemaFile(schemaWithAuth, path.join(process.cwd(), 'src/schema.gql'));
+
+          return schemaWithAuth;
+        },
+        // Runs AuthGuard on @ResolveField resolvers too, so that @Auth can restrict fields
+        fieldResolverEnhancers: ['guards'],
         graphiql: config.get('APOLLO_PLAYGROUND'),
         validationRules: [depthLimit(config.get('APOLLO_DEPTH_LIMIT'))],
       }),
@@ -120,6 +135,8 @@ const depthLimit = require('graphql-depth-limit');
     SetModule,
     RulingModule,
     SymbologyModule,
+    UserModule,
+    AuthModule,
     ServerUtilsModule,
   ],
   controllers: [],

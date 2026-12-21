@@ -140,6 +140,46 @@ The gql schema of the server can be found at the 'schema.gql' file. This file is
 
 GraphiQL is currently enabled by default and you can access it at whatever PORT the server is running. For example, by default at http://localhost:3000/graphql. Set APOLLO_PLAYGROUND=false to disable it.
 
+## Users and authentication
+
+The card data is public. Users log in with a username and password to use what needs an account. A database made before users were added needs their tables: run `npm run init-db`, which only creates the missing ones. Note that `npm run init-db -- --force` also deletes every user.
+
+Logging in returns two tokens:
+
+- An **access token** (a JWT) that is sent with each request as `Authorization: Bearer <access_token>`. It expires after `ACCESS_TOKEN_TTL` seconds, 15 minutes by default. A request with an invalid or expired access token fails with the error code `UNAUTHENTICATED`, also on public queries, so that the client knows to refresh it.
+- A **refresh token** that `refresh_tokens` trades for a new pair of tokens. It works once and expires after `REFRESH_TOKEN_TTL` seconds, 30 days by default. `logout` revokes it.
+
+```graphql
+mutation {
+  register(username: "alice", password: "correct horse") {
+    ... on AuthPayload { access_token refresh_token user { id username role } }
+    ... on Error { message }
+  }
+}
+```
+
+`login(username, password)` returns the same payload, or an `InvalidCredentialsError`. `me` returns the logged-in user.
+
+The access tokens are signed with `JWT_SECRET`, which must be set to at least 32 random characters in production. Elsewhere a random secret is made when the server starts if it isn't set, so tokens stop working after a restart. For example:
+
+```
+JWT_SECRET="..." # e.g. node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+### Roles
+
+New users get the `user` role. Admins can also list users (`users`) and change their roles (`set_user_role`). Make the first admin from the command line after registering:
+
+```bash
+$ npm run set-role -- <username> admin
+```
+
+A role change takes effect when the user's access token is next refreshed.
+
+In resolvers, `@Auth()` lets only logged-in users use a query, mutation or `@ResolveField` field, `@Auth(Role.admin)` only admins, and `@CurrentUser()` gives the user. Everything without `@Auth` is public. A plain `@Field` can't be restricted: resolve it with a `@ResolveField` instead.
+
+`@Auth` also marks the field with the `@auth` directive in `schema.gql`, e.g. `users: UserList! @auth(roles: [admin])`. GraphQL introspection doesn't show where directives are used, so GraphiQL shows only the field descriptions.
+
 ## Queries and Pagination
 
 The Queries that can contain a large amount of results support pagination by using the arguments 'limit' and 'page'. The page_info object in the response can be used by the client to paginate.
