@@ -1,19 +1,19 @@
-import { Field, ObjectType } from '@nestjs/graphql';
+import { Field, Int, ObjectType } from '@nestjs/graphql';
 
 @ObjectType()
 export class PageInfo {
-  @Field()
+  @Field(() => Int)
   limit: number;
 
-  @Field()
+  @Field(() => Int)
   page: number;
 
   @Field()
   has_more: boolean;
 
-  @Field()
+  @Field(() => Int)
   total_rows: number;
 
-  @Field()
+  @Field(() => Int)
   total_pages: number;
 }
