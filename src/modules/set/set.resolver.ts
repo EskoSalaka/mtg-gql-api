@@ -1,15 +1,36 @@
-import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import {
+  Args,
+  createUnionType,
+  ObjectType,
+  OmitType,
+  Parent,
+  Query,
+  ResolveField,
+  Resolver,
+} from '@nestjs/graphql';
 import { Set } from './models/set.model';
 import { Card } from '../card/models/card.model';
 import { SelectedFields, type ModelField } from 'src/common/decorators/selected-fields.decorator';
 import { SetWhereArgs } from './types/set-query-args.type';
-import { SetHeaderList } from './types/set-header-list.type';
-import { CardList } from './types/card-list.type';
 import { SetService } from './set.service';
-import { SetResult } from './types/set-result.type';
 import { CardFace } from '../card/models/card-face.model';
 import { Ruling } from '../ruling/models/ruling.model';
 import { LatestPrice } from '../card/models/price.model';
+import { CardList } from '../card/resolvers/card.resolver';
+import { EntityNotFoundError } from 'src/common/types/errors.type';
+import { ListResult } from 'src/common/types/list-result.type';
+
+const SetResult = createUnionType({
+  name: 'SetResult',
+  description: 'The set, or EntityNotFoundError if no set has the id.',
+  types: () => [Set, EntityNotFoundError],
+});
+
+@ObjectType()
+class SetHeader extends OmitType(Set, ['cards']) {}
+
+@ObjectType()
+class SetHeaderList extends ListResult(SetHeader) {}
 
 @Resolver(() => Set)
 export class SetResolver {

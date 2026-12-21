@@ -1,10 +1,13 @@
-import { Query, Resolver } from '@nestjs/graphql';
-import { Card } from './models/card.model';
+import { ObjectType, Query, Resolver } from '@nestjs/graphql';
+import { Card } from '../models/card.model';
 import { InjectModel } from '@nestjs/sequelize';
 import _ from 'lodash';
 import { Logger } from '@nestjs/common';
-import { CatalogResult } from 'src/common/types/catalog-result.type';
+import { ListResult } from 'src/common/types/list-result.type';
 import { Op, Sequelize } from 'sequelize';
+
+@ObjectType()
+class CatalogResult extends ListResult(String) {}
 
 @Resolver()
 export class CardCatalogResolver {

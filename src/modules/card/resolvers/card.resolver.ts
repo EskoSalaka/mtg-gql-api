@@ -1,23 +1,75 @@
-import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
-import { Card } from './models/card.model';
-import { CardFace } from './models/card-face.model';
-import { LatestPrice } from './models/price.model';
-import { Ruling } from '../ruling/models/ruling.model';
+import {
+  Args,
+  createUnionType,
+  Field,
+  InputType,
+  ObjectType,
+  Parent,
+  Query,
+  ResolveField,
+  Resolver,
+} from '@nestjs/graphql';
+import { Card } from '../models/card.model';
+import { CardFace } from '../models/card-face.model';
+import { LatestPrice } from '../models/price.model';
+import { Ruling } from '../../ruling/models/ruling.model';
 import { SelectedFields, type ModelField } from 'src/common/decorators/selected-fields.decorator';
 import { Inject, Logger } from '@nestjs/common';
-import { CardQueryArgs, CardWhereArgs } from './types/card-query-args.type';
-import { CardPage } from './types/card-page.type';
-import { CardService } from './card.service';
-import { Set } from '../set/models/set.model';
+import { Allow, Max, Min } from 'class-validator';
+import { CardQueryArgs, CardWhereArgs } from '../types/card-query-args.type';
+import { CardService } from '../card.service';
+import { Set } from '../../set/models/set.model';
 import type DataLoader from 'dataloader';
-import { SetLoader, SetLoaderKey } from '../set/dataloaders/set.loader';
+import { SetLoader, SetLoaderKey } from '../../set/dataloaders/set.loader';
 import { Loader } from 'src/common/interceptors/dataloader.interceptor';
-import { buildPaginatedListResult } from 'src/common/types/paginated-list-result.type';
-import { RandomCardsOptionsInput } from './types/random-cards-options-input.type';
-import { CardResult } from './types/card-result.type';
-import { RandomCardResult } from './types/random-card-result.type';
-import { RandomCardsResult } from './types/random-cards-result.type';
-import { RandomCardGenerationError } from './types/random-card-generation-error.type';
+import { EntityNotFoundError } from 'src/common/types/errors.type';
+import { ListResult } from 'src/common/types/list-result.type';
+import {
+  buildPaginatedListResult,
+  PaginatedListResult,
+} from 'src/common/types/paginated-list-result.type';
+import { RandomCardGenerationError } from '../types/random-card-generation-error.type';
+
+@ObjectType()
+export class CardList extends ListResult(Card) {}
+
+@ObjectType()
+class CardPage extends PaginatedListResult(Card) {}
+
+const CardResult = createUnionType({
+  name: 'CardResult',
+  description: 'The card, or EntityNotFoundError if no card has the id.',
+  types: () => [Card, EntityNotFoundError],
+});
+
+const RandomCardResult = createUnionType({
+  name: 'RandomCardResult',
+  description: 'A random card, or RandomCardGenerationError if no card matches the parameters.',
+  types: () => [Card, RandomCardGenerationError],
+});
+
+const RandomCardsResult = createUnionType({
+  name: 'RandomCardsResult',
+  description:
+    'The random cards, or RandomCardGenerationError if not enough cards match the parameters.',
+  types: () => [CardList, RandomCardGenerationError],
+  // The card list is returned as a plain object, not a CardList instance, so it is the fallback
+  resolveType: (value) =>
+    value instanceof RandomCardGenerationError ? RandomCardGenerationError : CardList,
+});
+
+@InputType()
+class RandomCardsOptionsInput {
+  @Field({ defaultValue: 1 })
+  @Allow()
+  @Min(1)
+  @Max(100)
+  count: number;
+
+  @Field({ defaultValue: false })
+  @Allow()
+  allow_dulicates: boolean;
+}
 
 @Resolver(() => Card)
 export class CardResolver {

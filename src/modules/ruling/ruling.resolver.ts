@@ -1,16 +1,42 @@
-import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import {
+  Args,
+  createUnionType,
+  Field,
+  ObjectType,
+  OmitType,
+  Parent,
+  Query,
+  ResolveField,
+  Resolver,
+} from '@nestjs/graphql';
 import { InjectModel } from '@nestjs/sequelize';
 import { Ruling } from '../ruling/models/ruling.model';
-import { RulingHeaderPage } from './types/rulings-page';
 import { SelectedFields, type ModelField } from 'src/common/decorators/selected-fields.decorator';
-import type { PageInfo } from 'src/common/types/page-info.type';
+import { PageInfo } from 'src/common/types/page-info.type';
 import { Card } from '../card/models/card.model';
 import { CardFace } from '../card/models/card-face.model';
 import { LatestPrice } from '../card/models/price.model';
 import { toOrder, toWhereOptions } from 'src/common/filters/find-options';
 import { RulingQueryArgs } from './types/ruling-query-args.type';
 import { EntityNotFoundError } from 'src/common/types/errors.type';
-import { RulingResult } from './types/ruling-result.type';
+
+const RulingResult = createUnionType({
+  name: 'RulingResult',
+  description: 'The ruling, or EntityNotFoundError if no ruling has the id.',
+  types: () => [Ruling, EntityNotFoundError],
+});
+
+@ObjectType()
+class RulingHeader extends OmitType(Ruling, ['cards']) {}
+
+@ObjectType()
+class RulingHeaderPage {
+  @Field(() => [RulingHeader])
+  rows: Ruling[];
+
+  @Field(() => PageInfo)
+  page_info: PageInfo;
+}
 
 @Resolver(() => Ruling)
 export class RulingResolver {

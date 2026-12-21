@@ -26,8 +26,8 @@ export enum LogLevel {
   Verbose = 'verbose',
 }
 
-export const logTransports = ['console', 'file'] as const;
-export type LogTransport = (typeof logTransports)[number];
+export type LogTransport = 'console' | 'file';
+export const logTransports: LogTransport[] = ['console', 'file'];
 
 export const logLevels = {
   [LogLevel.Error]: 0,
