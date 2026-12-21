@@ -1,6 +1,14 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { UUIDResolver } from 'graphql-scalars';
-import { Column, DataType, DefaultScope, Model, Table } from 'sequelize-typescript';
+import {
+  Column,
+  CreatedAt,
+  DataType,
+  DefaultScope,
+  Model,
+  Table,
+  UpdatedAt,
+} from 'sequelize-typescript';
 import type { Optional } from 'sequelize';
 import { Color } from 'src/modules/card/types/card.enums';
 import { IsArray, IsBoolean, IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
@@ -22,9 +30,14 @@ export interface SymbologyAttributes {
   funny: boolean;
   colors: Color[];
   gatherer_alternates: string[] | null;
+  created_at: Date;
+  updated_at: Date;
 }
 
-export interface SymbologyCreationAttributes extends Optional<SymbologyAttributes, 'id'> {}
+export interface SymbologyCreationAttributes extends Optional<
+  SymbologyAttributes,
+  'id' | 'created_at' | 'updated_at'
+> {}
 
 @DefaultScope(() => ({
   attributes: ['id'],
@@ -146,4 +159,18 @@ export class Symbology extends Model<SymbologyAttributes, SymbologyCreationAttri
   @IsArray()
   @IsString({ each: true })
   gatherer_alternates: string[] | null;
+
+  @CreatedAt
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
+  created_at: Date;
+
+  @UpdatedAt
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
+  updated_at: Date;
 }

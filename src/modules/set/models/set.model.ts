@@ -1,6 +1,15 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { UUIDResolver } from 'graphql-scalars';
-import { Column, DataType, DefaultScope, HasMany, Model, Table } from 'sequelize-typescript';
+import {
+  Column,
+  CreatedAt,
+  DataType,
+  DefaultScope,
+  HasMany,
+  Model,
+  Table,
+  UpdatedAt,
+} from 'sequelize-typescript';
 import { Card } from 'src/modules/card/models/card.model';
 import { SetType } from '../types/set.enums';
 import {
@@ -13,7 +22,7 @@ import {
   IsUrl,
   IsUUID,
 } from 'class-validator';
-import type { HasManyGetAssociationsMixin } from 'sequelize';
+import type { HasManyGetAssociationsMixin, Optional } from 'sequelize';
 
 export interface SetAttributes {
   id: string;
@@ -37,9 +46,14 @@ export interface SetAttributes {
   uri: string;
   icon_svg_uri: string;
   search_uri: string;
+  created_at: Date;
+  updated_at: Date;
 }
 
-export interface SetCreationAttributes extends SetAttributes {}
+export interface SetCreationAttributes extends Optional<
+  SetAttributes,
+  'created_at' | 'updated_at'
+> {}
 
 export const setUpdateFields: Array<keyof SetCreationAttributes> = [
   'object',
@@ -186,6 +200,20 @@ export class Set extends Model<SetAttributes, SetCreationAttributes> {
   @Field()
   @IsUrl()
   search_uri: string;
+
+  @CreatedAt
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
+  created_at: Date;
+
+  @UpdatedAt
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
+  updated_at: Date;
 
   @HasMany(() => Card)
   cards: Card[];

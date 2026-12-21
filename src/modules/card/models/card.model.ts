@@ -1,6 +1,8 @@
+import type { Optional } from 'sequelize';
 import {
   BelongsTo,
   Column,
+  CreatedAt,
   DataType,
   DefaultScope,
   ForeignKey,
@@ -9,6 +11,7 @@ import {
   Index,
   Model,
   Table,
+  UpdatedAt,
 } from 'sequelize-typescript';
 import {
   BorderColor,
@@ -145,9 +148,14 @@ export interface CardAttributes {
   security_stamp: SecurityStamp | null;
   watermark: string | null;
   preview: CardPreview | null;
+  created_at: Date;
+  updated_at: Date;
 }
 
-export interface CardCreationAttributes extends CardAttributes {}
+export interface CardCreationAttributes extends Optional<
+  CardAttributes,
+  'created_at' | 'updated_at'
+> {}
 
 // Every column except the primary key, so re-running the update refreshes all card data.
 // `prices` is not listed: it is stored in the Price / LatestPrice tables, not on Card.
@@ -751,6 +759,22 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
   @ValidateNested()
   @Type(() => CardPreview)
   preview: CardPreview | null;
+
+  @CreatedAt
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+    field: 'createdAt', // Cards isn't underscored, unlike the other tables
+  })
+  created_at: Date;
+
+  @UpdatedAt
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+    field: 'updatedAt',
+  })
+  updated_at: Date;
 
   // Associations
   @HasMany(() => CardFace)

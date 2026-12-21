@@ -1,5 +1,15 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { Column, DataType, DefaultScope, HasMany, Index, Model, Table } from 'sequelize-typescript';
+import {
+  Column,
+  CreatedAt,
+  DataType,
+  DefaultScope,
+  HasMany,
+  Index,
+  Model,
+  Table,
+  UpdatedAt,
+} from 'sequelize-typescript';
 import { Optional } from 'sequelize';
 import { Type } from 'class-transformer';
 import { IsDate, IsString, IsUUID } from 'class-validator';
@@ -11,9 +21,14 @@ export interface RulingAttributes {
   source: string;
   published_at: Date;
   comment: string;
+  created_at: Date;
+  updated_at: Date;
 }
 
-export interface RulingCreationAttributes extends Optional<RulingAttributes, 'id'> {}
+export interface RulingCreationAttributes extends Optional<
+  RulingAttributes,
+  'id' | 'created_at' | 'updated_at'
+> {}
 
 export const rulingUpdateFields: Array<keyof RulingAttributes> = [
   'source',
@@ -70,6 +85,20 @@ export class Ruling extends Model<RulingAttributes, RulingCreationAttributes> {
   @Field(() => String)
   @IsString()
   comment: string;
+
+  @CreatedAt
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
+  created_at: Date;
+
+  @UpdatedAt
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
+  updated_at: Date;
 
   @HasMany(() => Card, {
     as: 'cards',

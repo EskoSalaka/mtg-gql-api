@@ -67,9 +67,16 @@ export class User extends Model<UserAttributes, UserCreationAttributes> {
   role: Role;
 
   @CreatedAt
-  @Field()
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
   created_at: Date;
 
   @UpdatedAt
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
   updated_at: Date;
 }

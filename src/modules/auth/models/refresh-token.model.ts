@@ -1,5 +1,13 @@
 import type { Optional } from 'sequelize';
-import { BelongsTo, Column, DataType, ForeignKey, Model, Table } from 'sequelize-typescript';
+import {
+  BelongsTo,
+  Column,
+  CreatedAt,
+  DataType,
+  ForeignKey,
+  Model,
+  Table,
+} from 'sequelize-typescript';
 import { User } from 'src/modules/user/models/user.model';
 
 export interface RefreshTokenAttributes {
@@ -7,9 +15,13 @@ export interface RefreshTokenAttributes {
   user_id: string;
   token_hash: string;
   expires_at: Date;
+  created_at: Date;
 }
 
-export interface RefreshTokenCreationAttributes extends Optional<RefreshTokenAttributes, 'id'> {}
+export interface RefreshTokenCreationAttributes extends Optional<
+  RefreshTokenAttributes,
+  'id' | 'created_at'
+> {}
 
 /**
  * A refresh token given to a user. Only the token's SHA-256 hash is stored, so the tokens can't be
@@ -46,4 +58,11 @@ export class RefreshToken extends Model<RefreshTokenAttributes, RefreshTokenCrea
     allowNull: false,
   })
   expires_at: Date;
+
+  @CreatedAt
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
+  created_at: Date;
 }

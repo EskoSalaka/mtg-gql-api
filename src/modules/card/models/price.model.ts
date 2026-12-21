@@ -1,5 +1,14 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { Column, DataType, DefaultScope, ForeignKey, Model, Table } from 'sequelize-typescript';
+import {
+  Column,
+  CreatedAt,
+  DataType,
+  DefaultScope,
+  ForeignKey,
+  Model,
+  Table,
+  UpdatedAt,
+} from 'sequelize-typescript';
 
 import { Optional } from 'sequelize';
 import { Card } from './card.model';
@@ -16,8 +25,8 @@ export interface PriceAttributes {
   eur_foil: string | null;
   eur_etched: string | null;
   tix: string | null;
-  created_at: Date | null;
-  updated_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
 }
 
 export interface PriceCreationAttributes extends Optional<
@@ -121,19 +130,21 @@ export class Price extends Model<PriceAttributes, PriceCreationAttributes> {
   @IsString()
   tix: string | null;
 
-  @Field(() => Date, { nullable: true })
+  @CreatedAt
   @Column({
     type: DataType.DATE,
-    allowNull: true,
+    allowNull: false,
   })
-  created_at: Date | null;
+  @Field()
+  created_at: Date;
 
-  @Field(() => Date, { nullable: true })
+  @UpdatedAt
   @Column({
     type: DataType.DATE,
-    allowNull: true,
+    allowNull: false,
   })
-  updated_at: Date | null;
+  @Field()
+  updated_at: Date;
 }
 
 @Table({ tableName: 'LatestPrices', underscored: true, timestamps: true })

@@ -1,6 +1,7 @@
 import { Field, Float, ObjectType } from '@nestjs/graphql';
 import {
   Column,
+  CreatedAt,
   DataType,
   DefaultScope,
   ForeignKey,
@@ -8,6 +9,7 @@ import {
   Model,
   PrimaryKey,
   Table,
+  UpdatedAt,
 } from 'sequelize-typescript';
 import { Card } from './card.model';
 import { UUIDResolver } from 'graphql-scalars';
@@ -51,9 +53,14 @@ export interface CardFaceAttributes {
   toughness: string | null;
   type_line: string | null;
   watermark: string | null;
+  created_at: Date;
+  updated_at: Date;
 }
 
-export interface CardFaceCreationAttributes extends Optional<CardFaceAttributes, 'id'> {}
+export interface CardFaceCreationAttributes extends Optional<
+  CardFaceAttributes,
+  'id' | 'created_at' | 'updated_at'
+> {}
 
 export const cardFaceUpdateFields: Array<keyof CardFaceCreationAttributes> = [
   'artist',
@@ -249,4 +256,18 @@ export class CardFace extends Model<CardFaceAttributes, CardFaceCreationAttribut
   @IsOptional()
   @IsString()
   watermark: string | null;
+
+  @CreatedAt
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
+  created_at: Date;
+
+  @UpdatedAt
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
+  updated_at: Date;
 }
