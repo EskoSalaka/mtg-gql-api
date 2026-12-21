@@ -1,12 +1,11 @@
 import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { randomBytes } from 'node:crypto';
 import type { EnvironmentVariables } from 'src/environment.config';
 import { UserModule } from '../user/user.module';
-import { AuthGuard } from './auth.guard';
+import { AuthPlugin } from './auth.plugin';
 import { AuthResolver } from './auth.resolver';
 import { AuthService } from './auth.service';
 import { RefreshToken } from './models/refresh-token.model';
@@ -40,6 +39,6 @@ function getJwtSecret(config: ConfigService<EnvironmentVariables, true>) {
       }),
     }),
   ],
-  providers: [AuthService, AuthResolver, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [AuthService, AuthResolver, AuthPlugin],
 })
 export class AuthModule {}

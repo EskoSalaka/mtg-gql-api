@@ -849,7 +849,8 @@ type User {
   id: UUID!
   """The name the user logs in with. Always in lowercase."""
   username: String!
-  role: Role!
+  """The user's role. Admins only."""
+  role: Role! @auth(roles: [admin])
   created_at: DateTime!
 }
 

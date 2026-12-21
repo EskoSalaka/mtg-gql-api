@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/sequelize';
@@ -96,13 +96,13 @@ export class AuthService {
     });
   }
 
-  /** The user the access token was issued to. Throws if the token is invalid or has expired. */
-  async verifyAccessToken(accessToken: string): Promise<AuthenticatedUser> {
+  /** The user the access token was issued to, or null if the token is invalid or has expired. */
+  async verifyAccessToken(accessToken: string): Promise<AuthenticatedUser | null> {
     try {
       const payload = await this.jwtService.verifyAsync<AccessTokenPayload>(accessToken);
       return { id: payload.sub, role: payload.role };
     } catch {
-      throw new UnauthorizedException('The access token is invalid or has expired.');
+      return null;
     }
   }
 

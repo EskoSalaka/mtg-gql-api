@@ -124,8 +124,6 @@ const depthLimit = require('graphql-depth-limit');
 
           return schemaWithAuth;
         },
-        // Runs AuthGuard on @ResolveField resolvers too, so that @Auth can restrict fields
-        fieldResolverEnhancers: ['guards'],
         graphiql: config.get('APOLLO_PLAYGROUND'),
         validationRules: [depthLimit(config.get('APOLLO_DEPTH_LIMIT'))],
       }),

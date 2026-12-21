@@ -3,7 +3,7 @@ import { Args, createUnionType, Mutation, ObjectType, Query, Resolver } from '@n
 import { UUIDResolver } from 'graphql-scalars';
 import { EntityNotFoundError } from 'src/common/types/errors.type';
 import { ListResult } from 'src/common/types/list-result.type';
-import { Auth, CurrentUser } from '../auth/auth.guard';
+import { Auth, CurrentUser } from '../auth/auth.decorators';
 import type { AuthenticatedUser } from '../auth/auth.service';
 import { User } from './models/user.model';
 import { Role } from './types/user.enums';

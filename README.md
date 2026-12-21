@@ -168,7 +168,7 @@ JWT_SECRET="..." # e.g. node -e "console.log(require('crypto').randomBytes(32).t
 
 ### Roles
 
-New users get the `user` role. Admins can also list users (`users`) and change their roles (`set_user_role`). Make the first admin from the command line after registering:
+New users get the `user` role. Admins can also list users (`users`), change their roles (`set_user_role`) and see a user's `role`, which is hidden from everyone else. Make the first admin from the command line after registering:
 
 ```bash
 $ npm run set-role -- <username> admin
@@ -176,9 +176,9 @@ $ npm run set-role -- <username> admin
 
 A role change takes effect when the user's access token is next refreshed.
 
-In resolvers, `@Auth()` lets only logged-in users use a query, mutation or `@ResolveField` field, `@Auth(Role.admin)` only admins, and `@CurrentUser()` gives the user. Everything without `@Auth` is public. A plain `@Field` can't be restricted: resolve it with a `@ResolveField` instead.
+`@Auth()` lets only logged-in users use a field, `@Auth(Role.admin)` only admins. It goes on a query, a mutation, a `@ResolveField`, a `@Field` of an object type, or a whole resolver class. Everything without `@Auth` is public, and `@CurrentUser()` gives the logged-in user in a resolver.
 
-`@Auth` also marks the field with the `@auth` directive in `schema.gql`, e.g. `users: UserList! @auth(roles: [admin])`. GraphQL introspection doesn't show where directives are used, so GraphiQL shows only the field descriptions.
+`@Auth` marks the field with the `@auth` directive in `schema.gql`, e.g. `users: UserList! @auth(roles: [admin])`. Before running a request, the server checks every field it uses against these directives and rejects the whole request with `UNAUTHENTICATED` (HTTP 401) or `FORBIDDEN` (HTTP 403) if any field isn't allowed, so nothing in it runs. GraphQL introspection doesn't show where directives are used, so GraphiQL shows only the field descriptions.
 
 ## Queries and Pagination
 

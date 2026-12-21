@@ -10,6 +10,7 @@ import {
   Table,
   UpdatedAt,
 } from 'sequelize-typescript';
+import { Auth } from 'src/modules/auth/auth.decorators';
 import { Role } from '../types/user.enums';
 
 export interface UserAttributes {
@@ -61,7 +62,8 @@ export class User extends Model<UserAttributes, UserCreationAttributes> {
     defaultValue: Role.user,
     validate: { isIn: [Object.values(Role)] },
   })
-  @Field(() => Role)
+  @Auth(Role.admin)
+  @Field(() => Role, { description: "The user's role. Admins only." })
   role: Role;
 
   @CreatedAt
