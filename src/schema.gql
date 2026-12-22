@@ -275,8 +275,8 @@ type Price {
   eur_foil: String
   eur_etched: String
   tix: String
-  created_at: DateTime
-  updated_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
 }
 
 type LatestPrice {
@@ -289,8 +289,8 @@ type LatestPrice {
   eur_foil: String
   eur_etched: String
   tix: String
-  created_at: DateTime
-  updated_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
 }
 
 type CardPreview {
@@ -851,7 +851,6 @@ type User {
   username: String!
   """The user's role. Admins only."""
   role: Role! @auth(roles: [admin])
-  created_at: DateTime!
 }
 
 """What a user is allowed to do."""
@@ -865,6 +864,57 @@ enum Role {
 type UserList {
   rows: [User!]!
   total_rows: Int!
+}
+
+"""A deck of cards. Only its owner can change it."""
+type Deck {
+  id: UUID!
+  name: String!
+  description: String
+  visibility: DeckVisibility!
+  """
+  The deck this one was cloned from. Null if it wasn't, or if that deck is deleted.
+  """
+  cloned_from_id: UUID
+  created_at: DateTime!
+  """When the deck or its cards last changed."""
+  updated_at: DateTime!
+  """The user who owns the deck."""
+  owner: User!
+  """The cards in the deck, by board, then by card name."""
+  cards: [DeckCard!]!
+}
+
+"""Who can see a deck."""
+enum DeckVisibility {
+  """Anyone can see and clone the deck"""
+  public
+  """Only its owner can see the deck"""
+  private
+}
+
+"""The copies of a card in one board of a deck."""
+type DeckCard {
+  card: Card!
+  board: DeckBoard!
+  quantity: Int!
+}
+
+"""The part of a deck that a card is in."""
+enum DeckBoard {
+  """The commander zone"""
+  commander
+  """The main deck"""
+  main
+  """The sideboard"""
+  sideboard
+  """Cards being considered for the deck"""
+  maybe
+}
+
+type DeckPage {
+  rows: [Deck!]!
+  page_info: PageInfo!
 }
 
 type Query {
@@ -901,6 +951,28 @@ type Query {
   me: User! @auth
   """Every user. Admins only."""
   users: UserList! @auth(roles: [admin])
+  """The deck, if it is public or yours."""
+  deck(id: UUID!): DeckResult!
+  """
+  Public decks, the most recently changed first unless ordered otherwise.
+  """
+  decks(
+    limit: Int! = 100
+    page: Int! = 1
+    where: DeckWhereInput
+    """Sorts by the first entry, rows that tie by the next one, and so on."""
+    order: [DeckOrderInput!]
+  ): DeckPage!
+  """
+  Your decks, public and private, the most recently changed first unless ordered otherwise.
+  """
+  my_decks(
+    limit: Int! = 100
+    page: Int! = 1
+    where: DeckWhereInput
+    """Sorts by the first entry, rows that tie by the next one, and so on."""
+    order: [DeckOrderInput!]
+  ): DeckPage! @auth
 }
 
 """The card, or EntityNotFoundError if no card has the id."""
@@ -1032,7 +1104,7 @@ input CardWhereInput {
   preview: CardPreviewFilter
   """Matches when one of the rulings matches."""
   rulings: RulingWhereInput
-  """Matches when one of the prices matches."""
+  """Filters by the prices."""
   prices: PriceWhereInput
 }
 
@@ -1678,6 +1750,74 @@ input SymbologyWhereInput {
   gatherer_alternates: StringListFilter
 }
 
+"""
+The deck, or EntityNotFoundError if the deck doesn't exist or isn't yours to see or change, or the card doesn't exist.
+"""
+union DeckResult = Deck | EntityNotFoundError
+
+"""Filters Deck rows. A row matches when every given field matches."""
+input DeckWhereInput {
+  """Matches when every one of these filters matches."""
+  and: [DeckWhereInput!]
+  """Matches when at least one of these filters matches."""
+  or: [DeckWhereInput!]
+  """Matches when this filter does not match."""
+  not: DeckWhereInput
+  name: StringFilter
+  description: StringFilter
+  visibility: DeckVisibilityFilter
+  created_at: DateFilter
+  """When the deck or its cards last changed."""
+  updated_at: DateFilter
+  """Filters by the owner."""
+  owner: DeckOwnerWhereInput
+}
+
+"""
+Filters a DeckVisibility column. A row matches when every given operator matches.
+"""
+input DeckVisibilityFilter {
+  """Equal to the value."""
+  eq: DeckVisibility
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: DeckVisibility
+  """Equal to one of the values."""
+  in: [DeckVisibility!]
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [DeckVisibility!]
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""Filters decks by their owner's username."""
+input DeckOwnerWhereInput {
+  """Matches when every one of these filters matches."""
+  and: [DeckOwnerWhereInput!]
+  """Matches when at least one of these filters matches."""
+  or: [DeckOwnerWhereInput!]
+  """Matches when this filter does not match."""
+  not: DeckOwnerWhereInput
+  """The name the user logs in with. Always in lowercase."""
+  username: StringFilter
+}
+
+"""Sorts Deck rows by one column."""
+input DeckOrderInput {
+  """The column to sort by."""
+  field: DeckOrderField!
+  direction: SortDirection! = ASC
+}
+
+"""The columns Deck rows can be sorted by."""
+enum DeckOrderField {
+  name
+  created_at
+  """When the deck or its cards last changed."""
+  updated_at
+}
+
 type Mutation {
   """
   Changes a user's role. Admins only. The user's current access token keeps the old role until it expires.
@@ -1701,6 +1841,26 @@ type Mutation {
   Revokes the refresh token. The access token works until it expires, so clients should also forget it.
   """
   logout(refresh_token: String!): Boolean!
+  """Creates a deck that you own."""
+  create_deck(input: CreateDeckInput!): Deck! @auth
+  """Changes one of your decks."""
+  update_deck(id: UUID!, input: UpdateDeckInput!): DeckResult! @auth
+  """Deletes one of your decks and its cards."""
+  delete_deck(id: UUID!): DeleteDeckResult! @auth
+  """
+  Sets how many copies of a card one board of your deck has. 0 takes the card out of the board.
+  """
+  set_deck_card(
+    deck_id: UUID!
+    card_id: UUID!
+    board: DeckBoard! = main
+    """How many copies the board has. 0 takes the card out."""
+    quantity: Int!
+  ): DeckResult! @auth
+  """
+  Copies a public deck, or one of your own, into a new private deck that you own. Later changes to either deck leave the other as it is.
+  """
+  clone_deck(id: UUID!): DeckResult! @auth
 }
 
 """The user, or EntityNotFoundError if no user has the id."""
@@ -1744,4 +1904,32 @@ union RefreshTokensResult = AuthPayload | InvalidRefreshTokenError
 type InvalidRefreshTokenError implements Error {
   """A human-readable description of the error."""
   message: String!
+}
+
+"""A new deck."""
+input CreateDeckInput {
+  """1 to 100 characters."""
+  name: String!
+  """At most 10000 characters."""
+  description: String
+  visibility: DeckVisibility! = private
+}
+
+"""Changes to a deck. The fields left out stay as they are."""
+input UpdateDeckInput {
+  """1 to 100 characters."""
+  name: String
+  """At most 10000 characters. Null clears it."""
+  description: String
+  visibility: DeckVisibility
+}
+
+"""
+The deleted deck, or EntityNotFoundError if you have no deck with the id.
+"""
+union DeleteDeckResult = DeletedDeck | EntityNotFoundError
+
+"""A deck that was deleted."""
+type DeletedDeck {
+  id: UUID!
 }

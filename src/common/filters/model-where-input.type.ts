@@ -1,6 +1,7 @@
 import type { Type } from '@nestjs/common';
 import { Field, InputType, type GqlTypeReference, type ReturnTypeFunc } from '@nestjs/graphql';
 import type { Model, ModelStatic } from 'sequelize';
+import { Association, getAssociations } from 'sequelize-typescript';
 import {
   BooleanFilter,
   DateFilter,
@@ -25,6 +26,14 @@ import {
   type ModelColumnName,
   type TypeField,
 } from './model-fields';
+
+/** Whether `relation` of `model` holds one model (belongs-to or has-one) rather than a list. */
+function isSingleRelation(model: ModelStatic<Model>, relation: string): boolean {
+  const association = getAssociations(model.prototype)?.find((a) => a.getAs() === relation);
+  const type = association?.getAssociation();
+
+  return type === Association.BelongsTo || type === Association.HasOne;
+}
 
 /** A filter on a model, as the client sent it: column filters, relation filters and and/or/not. */
 export interface WhereInput {
@@ -235,7 +244,11 @@ export function ModelWhereInput<M extends Model>(
 
   for (const [relation, whereType] of relations) {
     if (whereType) {
-      addField(relation, whereType, `Matches when one of the ${relation} matches.`);
+      const description = isSingleRelation(model, relation)
+        ? `Filters by the ${relation}.` // not "Matches when the X matches": X can be plural, e.g. prices
+        : `Matches when one of the ${relation} matches.`;
+
+      addField(relation, whereType, description);
     }
   }
 

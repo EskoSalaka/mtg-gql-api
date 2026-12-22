@@ -16,6 +16,7 @@ The project is now pretty much usable for the current features. There are still 
 - Create & update the database automatically by using the available bulk data from scryfall
 - Paginate and query data like Cards and Rulings
 - Make complex queries to search for various entities by using a Sequelize-like JSON 'Where' filter from the client-side
+- User accounts with roles, and decks that users build, share publicly and clone
 
 Currently, the following scryfall mtg data and related functionalities are supported by the API:
 
@@ -142,7 +143,7 @@ GraphiQL is currently enabled by default and you can access it at whatever PORT 
 
 ## Users and authentication
 
-The card data is public. Users log in with a username and password to use what needs an account. A database made before users were added needs their tables: run `npm run init-db`, which only creates the missing ones. Note that `npm run init-db -- --force` also deletes every user.
+The card data is public. Users log in with a username and password to use what needs an account. A database made before users were added needs their tables: run `npm run init-db`, which only creates the missing ones. Note that `npm run init-db -- --force` also deletes every user and deck.
 
 Logging in returns two tokens:
 
@@ -179,6 +180,31 @@ A role change takes effect when the user's access token is next refreshed.
 `@Auth()` lets only logged-in users use a field, `@Auth(Role.admin)` only admins. It goes on a query, a mutation, a `@ResolveField`, a `@Field` of an object type, or a whole resolver class. Everything without `@Auth` is public, and `@CurrentUser()` gives the logged-in user in a resolver.
 
 `@Auth` marks the field with the `@auth` directive in `schema.gql`, e.g. `users: UserList! @auth(roles: [admin])`. Before running a request, the server checks every field it uses against these directives and rejects the whole request with `UNAUTHENTICATED` (HTTP 401) or `FORBIDDEN` (HTTP 403) if any field isn't allowed, so nothing in it runs. GraphQL introspection doesn't show where directives are used, so GraphiQL shows only the field descriptions.
+
+## Decks
+
+Logged-in users build decks. A deck holds specific printings: `card_id` is the id of one printing, and each card is in one board, `commander`, `main`, `sideboard` or `maybe`. A database made before decks were added needs their tables: run `npm run init-db`.
+
+- A new deck is `private`, so only its owner can see it. Anyone, also without logging in, can get a `public` deck with `deck(id)` and list public decks with `decks`. `my_decks` lists your own decks, public and private.
+- Only the owner can change a deck, with `update_deck`, `delete_deck` and `set_deck_card`. Someone else's deck gives `EntityNotFoundError`, as does a private deck that isn't yours, so that the API doesn't tell whether it exists.
+- `clone_deck` copies a public deck, or one of your own, into a new private deck that you own. `cloned_from_id` is the id of the original deck until that deck is deleted. After that, changes to either deck don't affect the other.
+
+```graphql
+mutation {
+  create_deck(input: { name: "Burn", visibility: public }) { id }
+}
+
+mutation {
+  set_deck_card(deck_id: "...", card_id: "...", quantity: 4) {
+    ... on Deck { updated_at cards { board quantity card { name set { name } } } }
+    ... on Error { message }
+  }
+}
+```
+
+`set_deck_card` sets how many copies of a card a board has: `main` unless `board` is given, and `0` takes the card out. A deck's `cards` are listed by board in the order above, then by card name, and `updated_at` also changes when its cards do. `decks` and `my_decks` take `where` and `order` like the other lists, and `where` can filter by the owner, e.g. `decks(where: { owner: { username: { eq: "alice" } } })`.
+
+Deleting a user deletes their decks. A Scryfall update keeps the decks, since it updates the cards in place.
 
 ## Queries and Pagination
 

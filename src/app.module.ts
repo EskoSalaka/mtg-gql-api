@@ -25,6 +25,9 @@ import { UserModule } from './modules/user/user.module';
 import { User } from './modules/user/models/user.model';
 import { AuthModule } from './modules/auth/auth.module';
 import { RefreshToken } from './modules/auth/models/refresh-token.model';
+import { DeckModule } from './modules/deck/deck.module';
+import { Deck } from './modules/deck/models/deck.model';
+import { DeckCard } from './modules/deck/models/deck-card.model';
 import { addAuthDirective } from './modules/auth/auth.directive';
 import { writeSchemaFile } from './common/schema-file';
 
@@ -105,7 +108,19 @@ const depthLimit = require('graphql-depth-limit');
             logger.verbose('Benchmark: ' + timimgs + 'ms');
           },
           autoLoadModels: true,
-          models: [Card, CardFace, Set, Ruling, Price, LatestPrice, Symbology, User, RefreshToken],
+          models: [
+            Card,
+            CardFace,
+            Set,
+            Ruling,
+            Price,
+            LatestPrice,
+            Symbology,
+            User,
+            RefreshToken,
+            Deck,
+            DeckCard,
+          ],
           repositoryMode: false,
           ssl: true,
         };
@@ -135,6 +150,7 @@ const depthLimit = require('graphql-depth-limit');
     SymbologyModule,
     UserModule,
     AuthModule,
+    DeckModule,
     ServerUtilsModule,
   ],
   controllers: [],

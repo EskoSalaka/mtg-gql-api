@@ -167,8 +167,12 @@ export class CardService {
     return ids.map((id) => cardsById.get(id)).filter((card): card is Card => card !== undefined);
   }
 
+  async exists(id: string) {
+    return (await this.cardModel.count({ where: { id } })) > 0;
+  }
+
   /** Includes for the faces, rulings and prices of cards, with their selected fields. */
-  private relationIncludes(fields: CardQueryFields): Includeable[] {
+  relationIncludes(fields: CardQueryFields): Includeable[] {
     return [
       { model: CardFace, attributes: fields.cardFaceFields },
       { model: Ruling, attributes: fields.rulingFields },

@@ -25,6 +25,10 @@ export class UserService {
     return this.userModel.findAll({ order: [['username', 'ASC']] });
   }
 
+  findByIds(ids: string[]) {
+    return this.userModel.findAll({ where: { id: ids } });
+  }
+
   /** Throws a UniqueConstraintError if the username is taken. */
   create(username: string, passwordHash: string) {
     return this.userModel.create({ username, password_hash: passwordHash });
