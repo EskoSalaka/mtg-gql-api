@@ -16,6 +16,7 @@ The project is now pretty much usable for the current features. There are still 
 - Create & update the database automatically by using the available bulk data from scryfall
 - Paginate and query data like Cards and Rulings
 - Make complex queries to search for various entities by using a Sequelize-like JSON 'Where' filter from the client-side
+- Open random booster packs of a set, with a chosen number of cards of each rarity
 - User accounts with roles, and decks that users build, share publicly and clone
 
 Currently, the following scryfall mtg data and related functionalities are supported by the API:
@@ -180,6 +181,21 @@ A role change takes effect when the user's access token is next refreshed.
 `@Auth()` lets only logged-in users use a field, `@Auth(Role.admin)` only admins. It goes on a query, a mutation, a `@ResolveField`, a `@Field` of an object type, or a whole resolver class. Everything without `@Auth` is public, and `@CurrentUser()` gives the logged-in user in a resolver.
 
 `@Auth` marks the field with the `@auth` directive in `schema.gql`, e.g. `users: UserList! @auth(roles: [admin])`. Before running a request, the server checks every field it uses against these directives and rejects the whole request with `UNAUTHENTICATED` (HTTP 401) or `FORBIDDEN` (HTTP 403) if any field isn't allowed, so nothing in it runs. GraphQL introspection doesn't show where directives are used, so GraphiQL shows only the field descriptions.
+
+## Booster packs
+
+`booster_packs` opens random packs of a set, up to 36 at once. By default a pack is a draft booster: 1 rare, 3 uncommons, 10 commons and a basic land. The arguments `rares`, `uncommons`, `commons` and `land` change that.
+
+```graphql
+{
+  booster_packs(set_id: "...", count: 6, rares: 2, land: false) {
+    ... on BoosterPackList { rows { cards { name rarity } } }
+    ... on Error { message }
+  }
+}
+```
+
+The packs are a simple approximation of real boosters. They use the cards that Scryfall marks as found in boosters, every card of a rarity is as likely, and there are no foils or special slots. Each rare has a 1 in 8 chance to be a mythic rare if the set has them, a pack never has two cards with the same name, and the land is left out if the set's boosters have no basic lands.
 
 ## Decks
 

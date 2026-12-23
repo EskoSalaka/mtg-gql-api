@@ -25,6 +25,7 @@ import { UserModule } from './modules/user/user.module';
 import { User } from './modules/user/models/user.model';
 import { AuthModule } from './modules/auth/auth.module';
 import { RefreshToken } from './modules/auth/models/refresh-token.model';
+import { BoosterModule } from './modules/booster/booster.module';
 import { DeckModule } from './modules/deck/deck.module';
 import { Deck } from './modules/deck/models/deck.model';
 import { DeckCard } from './modules/deck/models/deck-card.model';
@@ -150,6 +151,7 @@ const depthLimit = require('graphql-depth-limit');
     SymbologyModule,
     UserModule,
     AuthModule,
+    BoosterModule,
     DeckModule,
     ServerUtilsModule,
   ],

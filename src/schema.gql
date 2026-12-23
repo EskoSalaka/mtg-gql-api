@@ -866,6 +866,12 @@ type UserList {
   total_rows: Int!
 }
 
+"""An opened booster pack."""
+type BoosterPack {
+  """The rares first, then the uncommons, the commons and the basic land."""
+  cards: [Card!]!
+}
+
 """A deck of cards. Only its owner can change it."""
 type Deck {
   id: UUID!
@@ -951,6 +957,27 @@ type Query {
   me: User! @auth
   """Every user. Admins only."""
   users: UserList! @auth(roles: [admin])
+  """
+  Opens random booster packs of a set. The defaults are a draft booster: 1 rare, 3 uncommons, 10 commons and a basic land.
+  """
+  booster_packs(
+    """
+    Rares per pack, 0 to 30. Each has a 1 in 8 chance to be a mythic rare instead, if the set has them.
+    """
+    rares: Int! = 1
+    """Uncommons per pack, 0 to 30."""
+    uncommons: Int! = 3
+    """Commons per pack, 0 to 30, not counting the basic land."""
+    commons: Int! = 10
+    """
+    Whether each pack also has a basic land. Left out if the set's boosters have no basic lands.
+    """
+    land: Boolean! = true
+    """The set to open packs of."""
+    set_id: UUID!
+    """How many packs to open, 1 to 36."""
+    count: Int! = 1
+  ): BoosterPacksResult!
   """The deck, if it is public or yours."""
   deck(id: UUID!): DeckResult!
   """
@@ -1748,6 +1775,24 @@ input SymbologyWhereInput {
   funny: BooleanFilter
   colors: ColorListFilter
   gatherer_alternates: StringListFilter
+}
+
+"""
+The packs, EntityNotFoundError if no set has the id, or BoosterGenerationError if the set has too few cards for the pack.
+"""
+union BoosterPacksResult = BoosterPackList | EntityNotFoundError | BoosterGenerationError
+
+type BoosterPackList {
+  rows: [BoosterPack!]!
+  total_rows: Int!
+}
+
+"""
+The set's boosters don't have enough different cards for the requested pack.
+"""
+type BoosterGenerationError implements Error {
+  """A human-readable description of the error."""
+  message: String!
 }
 
 """

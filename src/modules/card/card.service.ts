@@ -157,14 +157,28 @@ export class CardService {
     }
 
     const ids = matches.map((match) => match.id);
+    const cardsById = await this.findByIds(ids, fields);
+
+    return ids.map((id) => cardsById.get(id)).filter((card): card is Card => card !== undefined);
+  }
+
+  /** The cards with the ids, by id, with the selected fields of their faces, rulings and prices. */
+  async findByIds(ids: string[], fields: CardQueryFields): Promise<Map<string, Card>> {
     const cards = await this.cardModel.findAll({
       attributes: fields.cardFields,
       where: { id: ids },
       include: this.relationIncludes(fields),
     });
-    const cardsById = new Map(cards.map((card) => [card.id, card]));
 
-    return ids.map((id) => cardsById.get(id)).filter((card): card is Card => card !== undefined);
+    return new Map(cards.map((card) => [card.id, card]));
+  }
+
+  /** The cards that boosters of the set have, with the fields that decide their place in a pack. */
+  findBoosterCards(setId: string) {
+    return this.cardModel.findAll({
+      attributes: ['id', 'name', 'rarity', 'type_line'],
+      where: { set_id: setId, booster: true },
+    });
   }
 
   async exists(id: string) {
