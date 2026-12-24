@@ -42,7 +42,7 @@ The server comes with
 - File and console logging with 'Winston'. Loggers can be disabled as necessary. What is logged:
   - HTTP requests
   - Errors
-  - Queries
+  - Queries and their variables, with the values of passwords and tokens hidden
 - Fast 'swc' compiler
 - Server 'status' controller for monitoring
 - Feature module separation
