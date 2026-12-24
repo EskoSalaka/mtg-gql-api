@@ -13,7 +13,7 @@ import {
   UpdatedAt,
 } from 'sequelize-typescript';
 import { User } from 'src/modules/user/models/user.model';
-import { DeckVisibility } from '../types/deck.enums';
+import { DeckFormat, DeckVisibility } from '../types/deck.enums';
 
 export interface DeckAttributes {
   id: string;
@@ -22,13 +22,14 @@ export interface DeckAttributes {
   description: string | null;
   visibility: DeckVisibility;
   cloned_from_id: string | null;
+  format: DeckFormat;
   created_at: Date;
   updated_at: Date;
 }
 
 export interface DeckCreationAttributes extends Optional<
   DeckAttributes,
-  'id' | 'description' | 'visibility' | 'cloned_from_id' | 'created_at' | 'updated_at'
+  'id' | 'description' | 'visibility' | 'cloned_from_id' | 'format' | 'created_at' | 'updated_at'
 > {}
 
 @Table({ tableName: 'Decks', underscored: true, timestamps: true })
@@ -91,6 +92,15 @@ export class Deck extends Model<DeckAttributes, DeckCreationAttributes> {
 
   @BelongsTo(() => Deck, { onDelete: 'SET NULL' })
   cloned_from: Deck | null;
+
+  @Column({
+    type: DataType.STRING,
+    allowNull: false,
+    defaultValue: DeckFormat.casual,
+    validate: { isIn: [Object.values(DeckFormat)] },
+  })
+  @Field(() => DeckFormat)
+  format: DeckFormat;
 
   @CreatedAt
   @Column({

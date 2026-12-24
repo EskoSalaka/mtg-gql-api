@@ -46,8 +46,8 @@ export class DBUpdateService {
   /**
    * Creates the database tables from the models.
    *
-   * By default only missing tables are created; existing tables are left as they are, even if
-   * the models have changed since. With `force`, every table is dropped and recreated, which
+   * By default only missing tables and columns are created; the data and the existing columns are
+   * left as they are, even if the models have changed since. With `force`, every table is dropped and recreated, which
    * deletes all data.
    */
   async initDb({ force = false }: { force?: boolean } = {}) {
@@ -55,14 +55,37 @@ export class DBUpdateService {
     this.logger.log(
       force
         ? 'Initializing database: dropping and recreating all tables...'
-        : 'Initializing database: creating missing tables...',
+        : 'Initializing database: creating missing tables and columns...',
     );
 
+    if (!force) {
+      await this.addMissingColumns();
+    }
     await this.db.sync({ force, logging: false });
 
     const tables = Object.values(this.db.models).map((model) => model.tableName);
     this.logger.log(`Done. Tables: ${tables.sort().join(', ')}`);
     this.logger.log('--------------------------------------------------------------');
+  }
+
+  /** Adds the columns that the models have but their existing tables don't, which sync() doesn't do. */
+  private async addMissingColumns() {
+    const queryInterface = this.db.getQueryInterface();
+
+    for (const model of Object.values(this.db.models)) {
+      if (!(await queryInterface.tableExists(model.tableName))) {
+        continue;
+      }
+
+      const columns = await queryInterface.describeTable(model.tableName);
+      for (const [name, attribute] of Object.entries(model.getAttributes())) {
+        const column = attribute.field ?? name;
+        if (!(column in columns)) {
+          this.logger.log(`Adding the column ${model.tableName}.${column}`);
+          await queryInterface.addColumn(model.tableName, column, attribute);
+        }
+      }
+    }
   }
 
   async updateDb({ bulkDataType = 'default_cards', files = {} }: DbUpdateOptions = {}) {

@@ -20,6 +20,7 @@ import {
 } from 'src/common/types/paginated-list-result.type';
 import { Auth, CurrentUser } from 'src/modules/auth/auth.decorators';
 import type { AuthenticatedUser } from 'src/modules/auth/auth.service';
+import { BoosterGenerationError } from 'src/modules/booster/types/booster-generation-error.type';
 import { CardFace } from 'src/modules/card/models/card-face.model';
 import { Card } from 'src/modules/card/models/card.model';
 import { LatestPrice } from 'src/modules/card/models/price.model';
@@ -32,11 +33,14 @@ import { DeckCard } from './models/deck-card.model';
 import { Deck } from './models/deck.model';
 import {
   CreateDeckInput,
+  CreateSealedDeckArgs,
   DeckQueryArgs,
+  MoveDeckCardArgs,
   SetDeckCardArgs,
   UpdateDeckInput,
 } from './types/deck-inputs.type';
 import { DeckVisibility } from './types/deck.enums';
+import { NotEnoughCopiesError } from './types/not-enough-copies-error.type';
 
 @ObjectType()
 class DeckPage extends PaginatedListResult(Deck) {}
@@ -56,6 +60,20 @@ const DeckResult = createUnionType({
   description:
     "The deck, or EntityNotFoundError if the deck doesn't exist or isn't yours to see or change, or the card doesn't exist.",
   types: () => [Deck, EntityNotFoundError] as const,
+});
+
+const CreateSealedDeckResult = createUnionType({
+  name: 'CreateSealedDeckResult',
+  description:
+    'The new deck, EntityNotFoundError if a set does not exist, or BoosterGenerationError if a set has too few cards for its packs.',
+  types: () => [Deck, EntityNotFoundError, BoosterGenerationError] as const,
+});
+
+const MoveDeckCardResult = createUnionType({
+  name: 'MoveDeckCardResult',
+  description:
+    'The deck, EntityNotFoundError if you have no deck with the id, or NotEnoughCopiesError if the board has too few copies of the card.',
+  types: () => [Deck, EntityNotFoundError, NotEnoughCopiesError] as const,
 });
 
 const DeleteDeckResult = createUnionType({
@@ -107,6 +125,18 @@ export class DeckResolver {
   }
 
   @Auth()
+  @Mutation(() => CreateSealedDeckResult, {
+    description:
+      'Opens random booster packs of one or more sets, like booster_packs, and creates a private deck with their cards in the sideboard, to build the main deck from.',
+  })
+  create_sealed_deck(
+    @Args() { boosters }: CreateSealedDeckArgs,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<typeof CreateSealedDeckResult> {
+    return this.deckService.createSealed(user.id, boosters);
+  }
+
+  @Auth()
   @Mutation(() => DeckResult, { description: 'Changes one of your decks.' })
   async update_deck(
     @Args('id', { type: () => UUIDResolver }) id: string,
@@ -152,6 +182,24 @@ export class DeckResolver {
     const isSet = await this.deckService.setCard(deck, card_id, board, quantity);
 
     return isSet ? deck : new EntityNotFoundError('Card', card_id);
+  }
+
+  @Auth()
+  @Mutation(() => MoveDeckCardResult, {
+    description: 'Moves copies of a card from one board of your deck to another.',
+  })
+  async move_deck_card(
+    @Args() { deck_id, card_id, from, to, quantity }: MoveDeckCardArgs,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<typeof MoveDeckCardResult> {
+    const deck = await this.deckService.findOwned(deck_id, user.id);
+    if (!deck) {
+      return new EntityNotFoundError('Deck', deck_id);
+    }
+
+    const isMoved = await this.deckService.moveCard(deck, card_id, from, to, quantity);
+
+    return isMoved ? deck : new NotEnoughCopiesError(from, quantity);
   }
 
   @Auth()

@@ -18,6 +18,7 @@ The project is now pretty much usable for the current features. There are still 
 - Make complex queries to search for various entities by using a Sequelize-like JSON 'Where' filter from the client-side
 - Open random booster packs of a set, with a chosen number of cards of each rarity
 - User accounts with roles, and decks that users build, share publicly and clone
+- Sealed decks: open packs of any sets and build a deck from their cards
 
 Currently, the following scryfall mtg data and related functionalities are supported by the API:
 
@@ -144,7 +145,7 @@ GraphiQL is currently enabled by default and you can access it at whatever PORT 
 
 ## Users and authentication
 
-The card data is public. Users log in with a username and password to use what needs an account. A database made before users were added needs their tables: run `npm run init-db`, which only creates the missing ones. Note that `npm run init-db -- --force` also deletes every user and deck.
+The card data is public. Users log in with a username and password to use what needs an account. A database made before users were added needs their tables: run `npm run init-db`, which only creates the missing tables and columns. Note that `npm run init-db -- --force` also deletes every user and deck.
 
 Logging in returns two tokens:
 
@@ -197,11 +198,14 @@ A role change takes effect when the user's access token is next refreshed.
 
 The packs are a simple approximation of real boosters. They use the cards that Scryfall marks as found in boosters, every card of a rarity is as likely, and there are no foils or special slots. Each rare has a 1 in 8 chance to be a mythic rare if the set has them, a pack never has two cards with the same name, and the land is left out if the set's boosters have no basic lands.
 
+`booster_sets` lists the sets that have enough booster cards for a default pack.
+
 ## Decks
 
-Logged-in users build decks. A deck holds specific printings: `card_id` is the id of one printing, and each card is in one board, `commander`, `main`, `sideboard` or `maybe`. A database made before decks were added needs their tables: run `npm run init-db`.
+Logged-in users build decks. A deck holds specific printings: `card_id` is the id of one printing, and each card is in one board, `commander`, `main`, `sideboard` or `maybe`. A database made before decks or sealed decks were added needs their tables and columns: run `npm run init-db`.
 
 - A new deck is `private`, so only its owner can see it. Anyone, also without logging in, can get a `public` deck with `deck(id)` and list public decks with `decks`. `my_decks` lists your own decks, public and private.
+- A deck has a `format`, such as `commander`, `modern` or `sealed`, and is `casual` unless `create_deck` is given another one. The API doesn't check that the deck's cards are legal in it.
 - Only the owner can change a deck, with `update_deck`, `delete_deck` and `set_deck_card`. Someone else's deck gives `EntityNotFoundError`, as does a private deck that isn't yours, so that the API doesn't tell whether it exists.
 - `clone_deck` copies a public deck, or one of your own, into a new private deck that you own. `cloned_from_id` is the id of the original deck until that deck is deleted. After that, changes to either deck don't affect the other.
 
@@ -219,6 +223,28 @@ mutation {
 ```
 
 `set_deck_card` sets how many copies of a card a board has: `main` unless `board` is given, and `0` takes the card out. A deck's `cards` are listed by board in the order above, then by card name, and `updated_at` also changes when its cards do. `decks` and `my_decks` take `where` and `order` like the other lists, and `where` can filter by the owner, e.g. `decks(where: { owner: { username: { eq: "alice" } } })`.
+
+### Sealed decks
+
+`create_sealed_deck` opens packs of one or more sets and creates a private deck with their cards in the `sideboard`. Each item of `boosters` takes the same values as `booster_packs`, so packs of different sets can also have different contents. Build the deck by moving cards to `main` with `move_deck_card`. `clone_deck` gives another deck with the same cards to build differently.
+
+```graphql
+mutation {
+  create_sealed_deck(boosters: [{ set_id: "...", count: 4 }, { set_id: "...", count: 2, land: false }]) {
+    ... on Deck { id cards { board quantity card { name } } }
+    ... on Error { message }
+  }
+}
+
+mutation {
+  move_deck_card(deck_id: "...", card_id: "...", from: sideboard, to: main) {
+    ... on Deck { updated_at }
+    ... on Error { message }
+  }
+}
+```
+
+The deck's `format` is `sealed`. It is named after the sets, but otherwise doesn't keep track of where its cards are from; each card has its own `set`. Basic lands are added with `set_deck_card`; find them with `cards`, filtering by `name` and `set_id`. The API doesn't stop other cards from being added to a sealed deck.
 
 Deleting a user deletes their decks. A Scryfall update keeps the decks, since it updates the cards in place.
 

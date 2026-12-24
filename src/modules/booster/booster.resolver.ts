@@ -7,6 +7,8 @@ import { CardFace } from 'src/modules/card/models/card-face.model';
 import { Card } from 'src/modules/card/models/card.model';
 import { LatestPrice } from 'src/modules/card/models/price.model';
 import { Ruling } from 'src/modules/ruling/models/ruling.model';
+import { Set as CardSet } from 'src/modules/set/models/set.model';
+import { SetHeaderList } from 'src/modules/set/set.resolver';
 import { SetService } from 'src/modules/set/set.service';
 import { BoosterService } from './booster.service';
 import { BoosterPacksArgs } from './types/booster-args.type';
@@ -44,23 +46,34 @@ export class BoosterResolver {
     private setService: SetService,
   ) {}
 
+  @Query(() => SetHeaderList, {
+    description: 'The sets with enough booster cards for a default pack, the newest first.',
+  })
+  async booster_sets(@SelectedFields(CardSet, 'rows') setFields: ModelField<CardSet>[]) {
+    const rows = await this.setService.findByIds(await this.boosterService.findSetIds(), {
+      setFields,
+    });
+
+    return { rows, total_rows: rows.length };
+  }
+
   @Query(() => BoosterPacksResult, {
     description:
       'Opens random booster packs of a set. The defaults are a draft booster: 1 rare, 3 uncommons, 10 commons and a basic land.',
   })
   async booster_packs(
-    @Args() { set_id, count, ...contents }: BoosterPacksArgs,
+    @Args() { set_id, ...packsOfSet }: BoosterPacksArgs,
     @SelectedFields(Card, 'rows.cards') cardFields: ModelField<Card>[],
     @SelectedFields(CardFace, 'rows.cards.card_faces') cardFaceFields: ModelField<CardFace>[],
     @SelectedFields(Ruling, 'rows.cards.rulings') rulingFields: ModelField<Ruling>[],
     @SelectedFields(LatestPrice, 'rows.cards.prices') priceFields: ModelField<LatestPrice>[],
   ): Promise<typeof BoosterPacksResult> {
-    const set = await this.setService.findOne(set_id);
+    const set = await this.setService.findOne(set_id, { setFields: ['id', 'name'] });
     if (set instanceof EntityNotFoundError) {
       return set;
     }
 
-    const packs = await this.boosterService.openPacks(set_id, count, contents);
+    const packs = await this.boosterService.openPacks(set, packsOfSet);
     if (packs instanceof BoosterGenerationError) {
       return packs;
     }

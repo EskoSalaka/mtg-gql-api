@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
-import type { Includeable, Order } from 'sequelize';
+import { col, fn, type Includeable, Op, type Order } from 'sequelize';
 import { filterIncludes, toOrder, toWhereOptions } from 'src/common/filters/find-options';
 import type { WhereInput } from 'src/common/filters/model-where-input.type';
 import { CardFace } from './models/card-face.model';
@@ -11,6 +11,7 @@ import type { CardQueryArgs, CardWhereArgs } from './types/card-query-args.type'
 import { Sequelize } from 'sequelize-typescript';
 import { EntityNotFoundError } from 'src/common/types/errors.type';
 import { RandomCardGenerationError } from './types/random-card-generation-error.type';
+import type { Rarity } from './types/card.enums';
 import type { ModelField } from 'src/common/decorators/selected-fields.decorator';
 
 /** The fields a card query selects from the card and each of its included models. */
@@ -171,6 +172,25 @@ export class CardService {
     });
 
     return new Map(cards.map((card) => [card.id, card]));
+  }
+
+  /**
+   * How many differently named cards of each rarity the boosters of each set have, not counting
+   * basic lands.
+   */
+  async countBoosterCards(): Promise<{ set_id: string; rarity: Rarity; count: number }[]> {
+    const rows = await this.cardModel.unscoped().findAll({
+      attributes: ['set_id', 'rarity', [fn('COUNT', fn('DISTINCT', col('name'))), 'count']],
+      where: { booster: true, type_line: { [Op.notLike]: 'Basic %' } },
+      group: ['set_id', 'rarity'],
+      raw: true,
+    });
+
+    // Postgres returns counts as strings
+    return rows.map((row) => ({
+      ...row,
+      count: Number((row as unknown as { count: string }).count),
+    }));
   }
 
   /** The cards that boosters of the set have, with the fields that decide their place in a pack. */

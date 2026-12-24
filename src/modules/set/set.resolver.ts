@@ -30,7 +30,7 @@ const SetResult = createUnionType({
 class SetHeader extends OmitType(Set, ['cards']) {}
 
 @ObjectType()
-class SetHeaderList extends ListResult(SetHeader) {}
+export class SetHeaderList extends ListResult(SetHeader) {}
 
 @Resolver(() => Set)
 export class SetResolver {

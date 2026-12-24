@@ -3,7 +3,8 @@ import * as _ from 'lodash';
 import { CardService } from 'src/modules/card/card.service';
 import type { Card } from 'src/modules/card/models/card.model';
 import { Rarity } from 'src/modules/card/types/card.enums';
-import type { BoosterContentsArgs } from './types/booster-args.type';
+import type { Set } from 'src/modules/set/models/set.model';
+import { type BoosterPacksArgs, DEFAULT_PACK } from './types/booster-args.type';
 import { BoosterGenerationError } from './types/booster-generation-error.type';
 
 const MYTHIC_CHANCE = 1 / 8;
@@ -14,6 +15,23 @@ type Printings = Card[]; // The cards of a set that have the same name, e.g. wit
 export class BoosterService {
   constructor(private cardService: CardService) {}
 
+  /** The ids of the sets whose boosters have enough different cards for a default pack. */
+  async findSetIds(): Promise<string[]> {
+    const counts = _.groupBy(await this.cardService.countBoosterCards(), 'set_id');
+    const hasEnough = (setId: string) => {
+      const count = (...rarities: Rarity[]) =>
+        _.sumBy(counts[setId], (row) => (rarities.includes(row.rarity) ? row.count : 0));
+
+      return (
+        count(Rarity.rare, Rarity.mythic) >= DEFAULT_PACK.rares &&
+        count(Rarity.uncommon) >= DEFAULT_PACK.uncommons &&
+        count(Rarity.common) >= DEFAULT_PACK.commons
+      );
+    };
+
+    return Object.keys(counts).filter(hasEnough);
+  }
+
   /**
    * Opens random booster packs of the set. Returns the ids of each pack's cards: the rares first,
    * then the uncommons, the commons and the basic land. A pack has no two cards with the same name.
@@ -22,11 +40,10 @@ export class BoosterService {
    * are no foils or special slots.
    */
   async openPacks(
-    setId: string,
-    count: number,
-    contents: BoosterContentsArgs,
+    set: Set,
+    { count, ...contents }: Omit<BoosterPacksArgs, 'set_id'>,
   ): Promise<string[][] | BoosterGenerationError> {
-    const cards = await this.cardService.findBoosterCards(setId);
+    const cards = await this.cardService.findBoosterCards(set.id);
     const [basicLands, others] = _.partition(cards, (card) => card.type_line?.startsWith('Basic '));
     const ofRarity = (rarity: Rarity) =>
       groupByName(others.filter((card) => card.rarity === rarity));
@@ -44,7 +61,7 @@ export class BoosterService {
     ];
     for (const [kind, wanted, available] of slots) {
       if (available < wanted) {
-        return new BoosterGenerationError(kind, wanted, available);
+        return new BoosterGenerationError(set.name, kind, wanted, available);
       }
     }
 

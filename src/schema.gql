@@ -882,6 +882,7 @@ type Deck {
   The deck this one was cloned from. Null if it wasn't, or if that deck is deleted.
   """
   cloned_from_id: UUID
+  format: DeckFormat!
   created_at: DateTime!
   """When the deck or its cards last changed."""
   updated_at: DateTime!
@@ -897,6 +898,28 @@ enum DeckVisibility {
   public
   """Only its owner can see the deck"""
   private
+}
+
+"""The format a deck is built for."""
+enum DeckFormat {
+  """No particular format"""
+  casual
+  """Standard"""
+  standard
+  """Pioneer"""
+  pioneer
+  """Modern"""
+  modern
+  """Legacy"""
+  legacy
+  """Vintage"""
+  vintage
+  """Pauper"""
+  pauper
+  """Commander"""
+  commander
+  """Built from the cards of opened packs, which start in its sideboard"""
+  sealed
 }
 
 """The copies of a card in one board of a deck."""
@@ -958,9 +981,17 @@ type Query {
   """Every user. Admins only."""
   users: UserList! @auth(roles: [admin])
   """
+  The sets with enough booster cards for a default pack, the newest first.
+  """
+  booster_sets: SetHeaderList!
+  """
   Opens random booster packs of a set. The defaults are a draft booster: 1 rare, 3 uncommons, 10 commons and a basic land.
   """
   booster_packs(
+    """The set to open packs of."""
+    set_id: UUID!
+    """How many packs to open, 1 to 36."""
+    count: Int! = 1
     """
     Rares per pack, 0 to 30. Each has a 1 in 8 chance to be a mythic rare instead, if the set has them.
     """
@@ -973,10 +1004,6 @@ type Query {
     Whether each pack also has a basic land. Left out if the set's boosters have no basic lands.
     """
     land: Boolean! = true
-    """The set to open packs of."""
-    set_id: UUID!
-    """How many packs to open, 1 to 36."""
-    count: Int! = 1
   ): BoosterPacksResult!
   """The deck, if it is public or yours."""
   deck(id: UUID!): DeckResult!
@@ -1811,6 +1838,7 @@ input DeckWhereInput {
   name: StringFilter
   description: StringFilter
   visibility: DeckVisibilityFilter
+  format: DeckFormatFilter
   created_at: DateFilter
   """When the deck or its cards last changed."""
   updated_at: DateFilter
@@ -1832,6 +1860,24 @@ input DeckVisibilityFilter {
   Equal to none of the values. Rows where the column is null do not match.
   """
   notIn: [DeckVisibility!]
+  """true: the column is null. false: it is not."""
+  isNull: Boolean
+}
+
+"""
+Filters a DeckFormat column. A row matches when every given operator matches.
+"""
+input DeckFormatFilter {
+  """Equal to the value."""
+  eq: DeckFormat
+  """Not equal to the value. Rows where the column is null do not match."""
+  ne: DeckFormat
+  """Equal to one of the values."""
+  in: [DeckFormat!]
+  """
+  Equal to none of the values. Rows where the column is null do not match.
+  """
+  notIn: [DeckFormat!]
   """true: the column is null. false: it is not."""
   isNull: Boolean
 }
@@ -1888,6 +1934,13 @@ type Mutation {
   logout(refresh_token: String!): Boolean!
   """Creates a deck that you own."""
   create_deck(input: CreateDeckInput!): Deck! @auth
+  """
+  Opens random booster packs of one or more sets, like booster_packs, and creates a private deck with their cards in the sideboard, to build the main deck from.
+  """
+  create_sealed_deck(
+    """The packs to open, 1 to 36 items. Each can be of a different set."""
+    boosters: [BoosterPacksInput!]!
+  ): CreateSealedDeckResult! @auth
   """Changes one of your decks."""
   update_deck(id: UUID!, input: UpdateDeckInput!): DeckResult! @auth
   """Deletes one of your decks and its cards."""
@@ -1902,6 +1955,15 @@ type Mutation {
     """How many copies the board has. 0 takes the card out."""
     quantity: Int!
   ): DeckResult! @auth
+  """Moves copies of a card from one board of your deck to another."""
+  move_deck_card(
+    deck_id: UUID!
+    card_id: UUID!
+    from: DeckBoard!
+    to: DeckBoard!
+    """How many copies to move."""
+    quantity: Int! = 1
+  ): MoveDeckCardResult! @auth
   """
   Copies a public deck, or one of your own, into a new private deck that you own. Later changes to either deck leave the other as it is.
   """
@@ -1957,7 +2019,35 @@ input CreateDeckInput {
   name: String!
   """At most 10000 characters."""
   description: String
+  format: DeckFormat! = casual
   visibility: DeckVisibility! = private
+}
+
+"""
+The new deck, EntityNotFoundError if a set does not exist, or BoosterGenerationError if a set has too few cards for its packs.
+"""
+union CreateSealedDeckResult = Deck | EntityNotFoundError | BoosterGenerationError
+
+"""
+Booster packs of a set, all with the same number of cards of each kind.
+"""
+input BoosterPacksInput {
+  """The set to open packs of."""
+  set_id: UUID!
+  """How many packs to open, 1 to 36."""
+  count: Int! = 1
+  """
+  Rares per pack, 0 to 30. Each has a 1 in 8 chance to be a mythic rare instead, if the set has them.
+  """
+  rares: Int! = 1
+  """Uncommons per pack, 0 to 30."""
+  uncommons: Int! = 3
+  """Commons per pack, 0 to 30, not counting the basic land."""
+  commons: Int! = 10
+  """
+  Whether each pack also has a basic land. Left out if the set's boosters have no basic lands.
+  """
+  land: Boolean! = true
 }
 
 """Changes to a deck. The fields left out stay as they are."""
@@ -1977,4 +2067,15 @@ union DeleteDeckResult = DeletedDeck | EntityNotFoundError
 """A deck that was deleted."""
 type DeletedDeck {
   id: UUID!
+}
+
+"""
+The deck, EntityNotFoundError if you have no deck with the id, or NotEnoughCopiesError if the board has too few copies of the card.
+"""
+union MoveDeckCardResult = Deck | EntityNotFoundError | NotEnoughCopiesError
+
+"""The board has fewer copies of the card than there were to move."""
+type NotEnoughCopiesError implements Error {
+  """A human-readable description of the error."""
+  message: String!
 }

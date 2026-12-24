@@ -714,6 +714,7 @@ export class Card extends Model<CardAttributes, CardCreationAttributes> {
   @IsString() // Scryfall calls it `set`, see CardDTO
   set_code: string;
 
+  @Index
   @Column(DataType.UUID)
   @ForeignKey(() => Set)
   @Field(() => UUIDResolver)

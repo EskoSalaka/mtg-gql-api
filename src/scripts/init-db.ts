@@ -6,7 +6,7 @@ import { DBUpdateService } from 'src/modules/server-utils/services/db-update.ser
 /**
  * Creates the database tables from the models.
  *
- *   npm run init-db             creates missing tables, leaving existing ones untouched
+ *   npm run init-db             creates missing tables and columns, keeping all data
  *   npm run init-db -- --force  drops and recreates every table (deletes all data)
  */
 function parseArgs(args: string[]): { force: boolean } {

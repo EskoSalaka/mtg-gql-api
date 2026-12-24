@@ -25,6 +25,18 @@ export class SetService {
     return result;
   }
 
+  /** The sets with the ids, the newest first. */
+  findByIds(ids: string[], fields: { setFields: ModelField<Set>[] }) {
+    return this.setModel.findAll({
+      attributes: fields.setFields,
+      where: { id: ids },
+      order: [
+        ['released_at', 'DESC'],
+        ['name', 'ASC'],
+      ],
+    });
+  }
+
   async findAll(
     query: SetWhereArgs,
     fields?: {

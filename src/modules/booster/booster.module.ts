@@ -7,5 +7,6 @@ import { BoosterService } from './booster.service';
 @Module({
   imports: [CardModule, SetModule],
   providers: [BoosterService, BoosterResolver],
+  exports: [BoosterService],
 })
 export class BoosterModule {}
